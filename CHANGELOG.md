@@ -2,6 +2,10 @@
 
 # Changelog
 
+## Unveröffentlicht
+
+- Entwicklung: GitHub Action `softprops/action-gh-release` in den Workflows für Release und Vorabversion auf v3.0.5 aktualisiert (nur Fehlerbehebungen der Action).
+
 ## 0.2.2
 
 Robustere Erkennung am Datamanager, angepasste Speichersteuerung für den Symo Hybrid und vollständige

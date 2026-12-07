@@ -2,6 +2,10 @@
 
 # Changelog
 
+## Unreleased
+
+- Development: GitHub Action `softprops/action-gh-release` updated to v3.0.5 in the release and pre-release workflows (bug fixes of the action only).
+
 ## 0.2.2
 
 More robust detection on the Datamanager, adjusted battery control for the Symo Hybrid and complete
