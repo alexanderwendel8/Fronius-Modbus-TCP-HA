@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import Awaitable, Sequence
+from collections.abc import Awaitable, Callable, Sequence
 from typing import Any, cast
 
 from homeassistant.core import HomeAssistant
@@ -24,6 +24,12 @@ _LOGGER = logging.getLogger(__name__)
 # wie 2026.2 kennen nur via_device.
 VIA_DEVICE_ID = "via_device_id" in DeviceInfo.__annotations__
 
+# DeviceInfo ist bis Home Assistant 2026.11 ein TypedDict, ab 2026.12 eine Dataclass;
+# Lesen per Schlüssel, .get() und .update() sind dort veraltet (Entfernung 2027.12).
+# Die Felder werden daher als normales dict gesammelt und nur einmal übergeben –
+# an DeviceInfo(...) bzw. async_get_or_create(...), was in beiden Versionen geht.
+_make_device_info = cast(Callable[..., DeviceInfo], DeviceInfo)
+
 
 def inverter_device_id(coordinator: FroniusCoordinator) -> str:
     """Feste Kennung des Wechselrichters für Gerät und Entitäten.
@@ -38,17 +44,22 @@ def inverter_device_id(coordinator: FroniusCoordinator) -> str:
     return entry.unique_id or coordinator.inverter.serial_number or entry.entry_id
 
 
-def inverter_device_info(coordinator: FroniusCoordinator) -> DeviceInfo:
-    """Geräteangaben des Wechselrichters (Entitäten und ausdrückliches Anlegen)."""
+def inverter_device_fields(coordinator: FroniusCoordinator) -> dict[str, Any]:
+    """Geräteangaben des Wechselrichters (für Entitäten und ausdrückliches Anlegen)."""
     inverter = coordinator.inverter
-    return DeviceInfo(
-        identifiers={(DOMAIN, inverter_device_id(coordinator))},
-        name=inverter.model or "Fronius Wechselrichter",
-        manufacturer=inverter.manufacturer or MANUFACTURER,
-        model=inverter.model or None,
-        sw_version=inverter.version or None,
-        serial_number=inverter.serial_number or None,
-    )
+    return {
+        "identifiers": {(DOMAIN, inverter_device_id(coordinator))},
+        "name": inverter.model or "Fronius Wechselrichter",
+        "manufacturer": inverter.manufacturer or MANUFACTURER,
+        "model": inverter.model or None,
+        "sw_version": inverter.version or None,
+        "serial_number": inverter.serial_number or None,
+    }
+
+
+def inverter_device_info(coordinator: FroniusCoordinator) -> DeviceInfo:
+    """DeviceInfo des Wechselrichters für die Entitäten."""
+    return _make_device_info(**inverter_device_fields(coordinator))
 
 
 def meter_device_id(coordinator: FroniusCoordinator, meter: MeterInfo) -> str:
@@ -80,24 +91,21 @@ class FroniusEntity(CoordinatorEntity[FroniusCoordinator]):
             self._data_key = f"{coordinator.meter_key_prefix(meter)}{key}"
             device_id = meter_device_id(coordinator, meter)
             name = meter.model or "Smart Meter"
-            info = DeviceInfo(
-                identifiers={(DOMAIN, device_id)},
+            fields: dict[str, Any] = {
+                "identifiers": {(DOMAIN, device_id)},
                 # gleiche Modelle unterscheidbar machen
-                name=name if primary else f"{name} ({meter.unit_id})",
-                manufacturer=meter.manufacturer or MANUFACTURER,
-                model=meter.model or None,
-                sw_version=meter.version or None,
-                serial_number=meter.serial_number or None,
-            )
-            # Der Schlüssel hängt von der Home-Assistant-Version ab, daher nicht
-            # über den TypedDict-Konstruktor (die Typprüfung kennt nur einen davon)
-            link: dict[str, Any] = (
-                {"via_device_id": coordinator.inverter_registry_id}
-                if VIA_DEVICE_ID and coordinator.inverter_registry_id
-                else {"via_device": (DOMAIN, inverter_device_id(coordinator))}
-            )
-            cast(dict[str, Any], info).update(link)
-            self._attr_device_info = info
+                "name": name if primary else f"{name} ({meter.unit_id})",
+                "manufacturer": meter.manufacturer or MANUFACTURER,
+                "model": meter.model or None,
+                "sw_version": meter.version or None,
+                "serial_number": meter.serial_number or None,
+            }
+            # Der Schlüssel hängt von der Home-Assistant-Version ab
+            if VIA_DEVICE_ID and coordinator.inverter_registry_id:
+                fields["via_device_id"] = coordinator.inverter_registry_id
+            else:
+                fields["via_device"] = (DOMAIN, inverter_device_id(coordinator))
+            self._attr_device_info = _make_device_info(**fields)
         else:
             device_id = inverter_device_id(coordinator)
             self._attr_device_info = inverter_device_info(coordinator)

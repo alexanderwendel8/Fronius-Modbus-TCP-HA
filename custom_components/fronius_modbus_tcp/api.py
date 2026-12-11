@@ -168,7 +168,7 @@ class FroniusModbusClient:
                 f"Modbus-Fehler (Unit {unit}) beim Lesen von {address} (+{count}): {result}",
                 getattr(result, "exception_code", None),
             )
-        return result.registers
+        return list(result.registers)  # neuere pymodbus-Versionen: Sequence[int]
 
     async def _write_raw(self, unit: int, address: int, values: list[int]) -> None:
         try:
