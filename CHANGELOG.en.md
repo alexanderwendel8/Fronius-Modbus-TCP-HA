@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- Prepared for Home Assistant 2026.12: `DeviceInfo` is an object there instead of a dictionary; reading by key is deprecated and caused warnings in the log at every start (removal in 2027.12 according to Home Assistant). Device details are now passed in a way that works with all supported versions from 2026.2.
 - Development: GitHub Action `softprops/action-gh-release` updated to v3.0.5 in the release and pre-release workflows (bug fixes of the action only).
 
 ## 0.2.2
