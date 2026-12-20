@@ -2,12 +2,21 @@
 
 # Changelog
 
-## Unveröffentlicht
+## 0.2.3
 
+Angepasst an Home Assistant 2026.12 und erstmals an einem echten GEN24 getestet: Symo GEN24 8.0 mit Batterie und
+Smart Meter TS 65A-3 unter Home Assistant 2026.12.3, geprüft über die Vorabversionen 0.2.3b1–b2. Die Steuerung ist
+am GEN24 nicht getestet.
+
+### Home Assistant 2026.12
+- Nach **Reconfigure** meldete Home Assistant 2026.12 „has an update listener and should use it for scheduling a reload“, weil der Eintrag doppelt neu geladen wurde. Geänderte Optionen laden jetzt über den Mechanismus von Home Assistant neu (`OptionsFlowWithReload`) statt über einen eigenen Listener.
+- Ab 2026.12 ist `DeviceInfo` ein Objekt statt eines Dictionarys; Lesen per Schlüssel ist veraltet und erzeugte bei jedem Start Warnungen im Log (Entfernung laut Home Assistant mit 2027.12). Die Geräteangaben werden jetzt so übergeben, dass sie mit allen unterstützten Versionen ab 2026.2 funktionieren.
+
+### Verbessert
 - Smart-Meter-Suche bei der Einrichtung robuster: längerer Timeout je Versuch (5 statt 3 s) und ein zweiter Versuch, wenn der Zähler nicht antwortet. Am echten GEN24 wurde der Zähler bei der ersten Einrichtung nicht automatisch gefunden.
+
+### Dokumentation und Entwicklung
 - Dokumentation: Echter Symo GEN24 8.0 mit Batterie und Smart Meter unter Home Assistant 2026.12.3 in „Getestete Geräte“ aufgenommen.
-- Behoben: Nach **Reconfigure** meldete Home Assistant 2026.12 „has an update listener and should use it for scheduling a reload“, weil der Eintrag doppelt neu geladen wurde. Geänderte Optionen laden jetzt über den Mechanismus von Home Assistant neu (`OptionsFlowWithReload`) statt über einen eigenen Listener.
-- Vorbereitet auf Home Assistant 2026.12: `DeviceInfo` ist dort ein Objekt statt eines Dictionarys; Lesen per Schlüssel ist veraltet und erzeugte bei jedem Start Warnungen im Log (Entfernung laut Home Assistant mit 2027.12). Die Geräteangaben werden jetzt so übergeben, dass sie mit allen unterstützten Versionen ab 2026.2 funktionieren.
 - Entwicklung: GitHub Action `softprops/action-gh-release` in den Workflows für Release und Vorabversion auf v3.0.6 aktualisiert (Fehlerbehebungen und Wartung der Action), `ruff` in der CI auf 0.17.7.
 
 ## 0.2.2
