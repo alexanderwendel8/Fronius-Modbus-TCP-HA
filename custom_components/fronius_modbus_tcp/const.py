@@ -32,7 +32,11 @@ REVERT_INTERVAL_FACTOR: Final = 3
 # Fronius: GEN24 ≥ 1 s, Datamanager ≥ 10 s (Antwort läuft über Solar Net)
 DEFAULT_TIMEOUT: Final = 10
 DEFAULT_RETRIES: Final = 1
-METER_PROBE_TIMEOUT: Final = 3
+# Zählersuche: kurzer Timeout je Versuch, ein zweiter Versuch bei Timeout oder
+# Verbindungsabbruch (z. B. direkt nach der Wechselrichter-Abfrage). Eine
+# Modbus-Fehlerantwort ist eindeutig und wird nicht wiederholt.
+METER_PROBE_TIMEOUT: Final = 5
+METER_PROBE_ATTEMPTS: Final = 2
 
 # Smart-Meter-Unit-IDs: GEN24/Tauro/Verto 200 (Default), Datamanager 240 (fest)
 METER_UNIT_ID_GEN24: Final = 200

@@ -67,13 +67,15 @@ the grid connection point, positive = grid import, negative = feed-in.
 | Device | Connection | Inverter firmware | Integration | Home Assistant | Result |
 |---|---|---|---|---|---|
 | **Symo 3.0-3-M** (real device) | Datamanager 2.0, Modbus TCP, unit ID 1 | 0.3.30.2 | 0.1.0 | 2026.11.2 (HA OS 18.4) | ✅ measurements, site values, state code, error classes, models 120/122/123 read-only · ✅ control: power limitation and feed-in off/on (2026-11-23) |
+| **Symo GEN24 8.0** (real device) with battery and Smart Meter TS 65A-3 | Modbus TCP, unit ID 1, meter 200 | 1.43.7-1 | 0.2.3b2 | 2026.12.3 (HA OS 18.4) | ✅ measurements, PV strings, battery (model 124 read-only, charge/discharge via model 160), ratings, isolation resistance, Smart Meter (model 213) · control not tested (2026-12-20) |
 | GEN24 Plus with battery and Smart Meter | simulated (tests) | – | 0.2.2 | test environment | ✅ automated tests |
 | Symo Hybrid with battery (Datamanager) | simulated (tests) | – | 0.2.2 | test environment | ✅ automated tests |
 | GEN24 without battery, device with a single DC input | simulated (tests) | – | 0.2.2 | test environment | ✅ automated tests |
 | Smart Meter 203 (int+SF) / 213 (float) | simulated (tests) | – | 0.2.2 | test environment | ✅ automated tests |
 
 Observations on the real Symo: it provides `ActWh` (model 122), but no isolation resistance and no
-temperatures – these sensors are therefore not created.
+temperatures – these sensors are therefore not created. The real GEN24, in contrast, provides isolation resistance
+and cabinet temperature; its Smart Meter does not provide energy values per phase.
 
 Control test on the Symo (with only about 40 W of PV power):
 - **Power limit 1 % (= 30 W):** after about 7 s operating state *throttled*, AC power 33 → 29 W.

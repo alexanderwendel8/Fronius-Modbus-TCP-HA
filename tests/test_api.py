@@ -599,3 +599,31 @@ async def test_hybrid_storage_skips_revert_time(datamanager, caplog) -> None:
         assert caplog.text.count("Rückfallzeit für Lade-/Entladegrenzen") == 1
     finally:
         await client.close()
+
+
+async def test_detect_meter_retries_after_timeout(gen24) -> None:
+    """Erste Abfrage ohne Antwort (z. B. direkt nach der Wechselrichter-Abfrage):
+    zweiter Versuch findet den Zähler; eine Fehlerantwort wird nicht wiederholt."""
+    from unittest.mock import patch
+
+    from custom_components.fronius_modbus_tcp.api import FroniusConnectionError
+
+    original = FroniusModbusClient.read_meter_info
+    calls: list[int] = []
+
+    async def flaky(self, unit):
+        calls.append(unit)
+        if len(calls) == 1:
+            raise FroniusConnectionError("keine Antwort")
+        return await original(self, unit)
+
+    with patch.object(FroniusModbusClient, "read_meter_info", flaky):
+        meter = await async_detect_meter("127.0.0.1", gen24.port, [200])
+    assert meter is not None and meter.unit_id == 200
+    assert calls == [200, 200]
+
+    calls.clear()
+    with patch.object(FroniusModbusClient, "read_meter_info", lambda self, unit: (
+        calls.append(unit), original(self, unit))[1]):
+        assert await async_detect_meter("127.0.0.1", gen24.port, [201]) is None
+    assert calls == [201]  # Modbus-Fehlerantwort: kein zweiter Versuch
