@@ -26,7 +26,7 @@ from homeassistant.config_entries import (
     ConfigEntry,
     ConfigFlow,
     ConfigFlowResult,
-    OptionsFlow,
+    OptionsFlowWithReload,
 )
 from homeassistant.const import CONF_HOST, CONF_PORT, UnitOfTime
 from homeassistant.core import callback
@@ -339,8 +339,14 @@ class FroniusModbusConfigFlow(ConfigFlow, domain=DOMAIN):
         )
 
 
-class FroniusOptionsFlow(OptionsFlow):
-    """Optionen: Steuerung erlauben (Standard: aus) und Abfrageintervall."""
+class FroniusOptionsFlow(OptionsFlowWithReload):
+    """Optionen: Steuerung erlauben (Standard: aus) und Abfrageintervall.
+
+    Geänderte Optionen laden den Eintrag neu (Entitäten der Steuerung kommen
+    hinzu oder entfallen). Das übernimmt Home Assistant (OptionsFlowWithReload);
+    ein eigener Update-Listener würde sich mit dem Neuladen nach Reconfigure
+    doppeln, was Home Assistant ab 2026.12 im Log meldet.
+    """
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
