@@ -60,13 +60,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: FroniusConfigEntry) -> b
     coordinator.inverter_registry_id = device.id
     entry.runtime_data = coordinator
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
-    # Optionen geändert (z. B. Steuerung erlaubt) → Entitäten neu anlegen
-    entry.async_on_unload(entry.add_update_listener(_async_options_updated))
+    # Geänderte Optionen laden den Eintrag über OptionsFlowWithReload neu
     return True
-
-
-async def _async_options_updated(hass: HomeAssistant, entry: FroniusConfigEntry) -> None:
-    await hass.config_entries.async_reload(entry.entry_id)
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: FroniusConfigEntry) -> bool:

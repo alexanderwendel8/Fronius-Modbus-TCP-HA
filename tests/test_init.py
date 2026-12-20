@@ -1215,3 +1215,21 @@ async def test_device_id_stable_when_serial_changes(
     assert ent_reg.async_get_entity_id("sensor", DOMAIN, "33333333_ac_power") is None
     assert "meldet die Seriennummer 33333333 statt PMC0000001" in caplog.text
     assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_options_reload_without_update_listener(hass: HomeAssistant, gen24) -> None:
+    """Optionen laden über OptionsFlowWithReload neu, ohne eigenen Update-Listener.
+
+    Ein Listener würde sich mit dem Neuladen nach Reconfigure doppeln; Home
+    Assistant 2026.12 meldet das ("has an update listener and should use it for
+    scheduling a reload").
+    """
+    entry = await _setup(hass, gen24.port, **{CONF_METER_UNIT_ID: 0})
+    assert entry.update_listeners == []
+    await _enable_control(hass, entry)
+    ent_reg = er.async_get(hass)
+    domains = {e.domain for e in er.async_entries_for_config_entry(ent_reg, entry.entry_id)}
+    assert {"number", "switch"} <= domains
+    assert entry.update_listeners == []
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
