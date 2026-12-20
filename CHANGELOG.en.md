@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- More robust Smart Meter search during setup: longer timeout per attempt (5 instead of 3 s) and a second attempt if the meter does not respond. On the real GEN24, the meter was not found automatically during the first setup.
+- Documentation: Real Symo GEN24 8.0 with battery and Smart Meter under Home Assistant 2026.12.3 added to "Tested devices".
 - Fixed: After **Reconfigure**, Home Assistant 2026.12 reported "has an update listener and should use it for scheduling a reload" because the entry was reloaded twice. Changed options now reload via Home Assistant's own mechanism (`OptionsFlowWithReload`) instead of a custom listener.
 - Prepared for Home Assistant 2026.12: `DeviceInfo` is an object there instead of a dictionary; reading by key is deprecated and caused warnings in the log at every start (removal in 2027.12 according to Home Assistant). Device details are now passed in a way that works with all supported versions from 2026.2.
 - Development: GitHub Action `softprops/action-gh-release` updated to v3.0.6 in the release and pre-release workflows (bug fixes and maintenance of the action), `ruff` in CI to 0.17.7.

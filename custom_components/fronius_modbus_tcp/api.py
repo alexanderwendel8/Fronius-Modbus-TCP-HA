@@ -14,6 +14,7 @@ from . import state_codes, sunspec
 from .const import (
     DEFAULT_RETRIES,
     DEFAULT_TIMEOUT,
+    METER_PROBE_ATTEMPTS,
     METER_PROBE_TIMEOUT,
     SUNSPEC_BASE_ADDRESS,
 )
@@ -645,15 +646,21 @@ async def async_detect_meter(
     )
     try:
         for unit in candidates:
-            try:
-                meter = await client.read_meter_info(unit)
-            except FroniusConnectionError as err:
-                # Kein Gerät unter dieser ID: Verbindung neu aufbauen und weiter
-                _LOGGER.debug("Zählersuche %s:%s Unit %s: %s", host, port, unit, err)
-                await client.close(final=False)
-            except (TimeoutError, FroniusModbusError) as err:
-                _LOGGER.debug("Zählersuche %s:%s Unit %s: %s", host, port, unit, err)
-            else:
+            for attempt in range(1, METER_PROBE_ATTEMPTS + 1):
+                try:
+                    meter = await client.read_meter_info(unit)
+                except (FroniusConnectionError, TimeoutError) as err:
+                    # Keine Antwort: Verbindung neu aufbauen, ggf. noch einmal
+                    _LOGGER.debug(
+                        "Zählersuche %s:%s Unit %s (Versuch %s): %s",
+                        host, port, unit, attempt, err,
+                    )
+                    await client.close(final=False)
+                    continue
+                except FroniusModbusError as err:
+                    # Fehlerantwort des Geräts: unter dieser ID gibt es keinen Zähler
+                    _LOGGER.debug("Zählersuche %s:%s Unit %s: %s", host, port, unit, err)
+                    break
                 _LOGGER.info(
                     "Smart Meter %s %s (Modell %s) unter Unit-ID %s gefunden",
                     meter.manufacturer, meter.model, meter.meter_model, unit,

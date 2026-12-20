@@ -67,13 +67,15 @@ Netzanschlusspunkt ist positiv = Netzbezug, negativ = Einspeisung.
 | Gerät | Anbindung | Firmware WR | Integration | Home Assistant | Ergebnis |
 |---|---|---|---|---|---|
 | **Symo 3.0-3-M** (echtes Gerät) | Datamanager 2.0, Modbus TCP, Unit-ID 1 | 0.3.30.2 | 0.1.0 | 2026.11.2 (HA OS 18.4) | ✅ Messwerte, Anlagenwerte, Statuscode, Fehlerklassen, Modell 120/122/123 lesend · ✅ Steuerung: Leistungsbegrenzung und Einspeisung aus/ein (23.11.2026) |
+| **Symo GEN24 8.0** (echtes Gerät) mit Batterie und Smart Meter TS 65A-3 | Modbus TCP, Unit-ID 1, Zähler 200 | 1.43.7-1 | 0.2.3b2 | 2026.12.3 (HA OS 18.4) | ✅ Messwerte, PV-Strings, Batterie (Modell 124 lesend, Laden/Entladen über Modell 160), Nennwerte, Isolationswiderstand, Smart Meter (Modell 213) · Steuerung nicht getestet (20.12.2026) |
 | GEN24 Plus mit Batterie und Smart Meter | simuliert (Tests) | – | 0.2.2 | Testumgebung | ✅ automatisierte Tests |
 | Symo Hybrid mit Batterie (Datamanager) | simuliert (Tests) | – | 0.2.2 | Testumgebung | ✅ automatisierte Tests |
 | GEN24 ohne Batterie, Gerät mit einem DC-Eingang | simuliert (Tests) | – | 0.2.2 | Testumgebung | ✅ automatisierte Tests |
 | Smart Meter 203 (int+SF) / 213 (float) | simuliert (Tests) | – | 0.2.2 | Testumgebung | ✅ automatisierte Tests |
 
 Beobachtungen am echten Symo: liefert `ActWh` (Modell 122), aber keinen Isolationswiderstand und keine
-Temperaturen – diese Sensoren werden daher nicht angelegt.
+Temperaturen – diese Sensoren werden daher nicht angelegt. Der echte GEN24 liefert dagegen Isolationswiderstand und
+Gehäusetemperatur; Energiewerte je Phase liefert sein Smart Meter nicht.
 
 Steuerungstest am Symo (bei nur ca. 40 W PV-Leistung):
 - **Leistungsbegrenzung 1 % (= 30 W):** nach ca. 7 s Betriebszustand *throttled*, AC-Leistung 33 → 29 W.
