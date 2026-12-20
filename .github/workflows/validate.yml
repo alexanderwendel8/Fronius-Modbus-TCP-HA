@@ -59,7 +59,7 @@ jobs:
           cache-dependency-path: requirements_test.txt
       # Home Assistant wird für die Typprüfung gebraucht (Typen der Basisklassen)
       - run: pip install -r requirements_test.txt
-      - run: pip install ruff==0.17.6 mypy==2.4.1
+      - run: pip install ruff==0.17.7 mypy==2.4.1
       - name: ruff (Regeln in pyproject.toml)
         run: ruff check .
       - name: mypy (Integrationscode)
