@@ -67,7 +67,7 @@ the grid connection point, positive = grid import, negative = feed-in.
 | Device | Connection | Inverter firmware | Integration | Home Assistant | Result |
 |---|---|---|---|---|---|
 | **Symo 3.0-3-M** (real device) | Datamanager 2.0, Modbus TCP, unit ID 1 | 0.3.30.2 | 0.1.0 | 2026.11.2 (HA OS 18.4) | ✅ measurements, site values, state code, error classes, models 120/122/123 read-only · ✅ control: power limitation and feed-in off/on (2026-11-23) |
-| **Symo GEN24 8.0** (real device) with battery and Smart Meter TS 65A-3 | Modbus TCP, unit ID 1, meter 200 | 1.43.7-1 | 0.2.3b2 | 2026.12.3 (HA OS 18.4) | ✅ measurements, PV strings, battery (model 124 read-only, charge/discharge via model 160), ratings, isolation resistance, Smart Meter (model 213) · control not tested (2026-12-20) |
+| **Symo GEN24 8.0** (real device) with battery and Smart Meter TS 65A-3 | Modbus TCP, unit ID 1, meter 200 | 1.43.7-1 | 0.2.3 | 2026.12.3 (HA OS 18.4) | ✅ measurements, PV strings, battery (charge/discharge via model 160), ratings, isolation resistance, Smart Meter (model 213) · ✅ control: power limitation, feed-in off/on (restart approx. 1.5 min), battery: discharge limit and minimum reserve, fallback time set; grid charging not switched (2026-12-22) |
 | GEN24 Plus with battery and Smart Meter | simulated (tests) | – | 0.2.3 | test environment | ✅ automated tests |
 | Symo Hybrid with battery (Datamanager) | simulated (tests) | – | 0.2.3 | test environment | ✅ automated tests |
 | GEN24 without battery, device with a single DC input | simulated (tests) | – | 0.2.3 | test environment | ✅ automated tests |

@@ -8,7 +8,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .coordinator import FroniusConfigEntry, FroniusCoordinator
-from .entity import FroniusEntity, async_write
+from .entity import FroniusEntity, async_write, remove_stale_controls
 
 PARALLEL_UPDATES = 1
 
@@ -25,8 +25,11 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     coordinator = entry.runtime_data
+    entities: list[FroniusResetEventsButton] = []
     if coordinator.control_allowed and coordinator.inverter.has_site_registers:
-        async_add_entities([FroniusResetEventsButton(coordinator, RESET_EVENTS)])
+        entities.append(FroniusResetEventsButton(coordinator, RESET_EVENTS))
+    remove_stale_controls(hass, coordinator, "button", entities)
+    async_add_entities(entities)
 
 
 class FroniusResetEventsButton(FroniusEntity, ButtonEntity):

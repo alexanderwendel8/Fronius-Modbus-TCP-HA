@@ -10,6 +10,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.device_registry import DeviceInfo
+from homeassistant.helpers.entity import Entity
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .api import FroniusModbusError, MeterInfo
@@ -207,6 +208,28 @@ def remove_replaced(
         if entity_id := registry.async_get_entity_id(platform, DOMAIN, unique_id):
             registry.async_remove(entity_id)
     return keys
+
+
+def remove_stale_controls(
+    hass: HomeAssistant,
+    coordinator: FroniusCoordinator,
+    platform: str,
+    entities: Sequence[Entity],
+) -> None:
+    """Steuer-Entitäten aus der Registry entfernen, die nicht mehr angelegt werden.
+
+    Die Plattformen number, switch und button enthalten nur Steuer-Entitäten. Wird
+    "Steuerung erlauben" ausgeschaltet (oder entfällt der Speicher), legen sie
+    weniger an; ohne Aufräumen blieben die alten Einträge dauerhaft "unavailable".
+    """
+    registry = er.async_get(hass)
+    keep = {entity.unique_id for entity in entities}
+    for reg_entry in er.async_entries_for_config_entry(
+        registry, coordinator.config_entry.entry_id
+    ):
+        if reg_entry.domain == platform and reg_entry.unique_id not in keep:
+            _LOGGER.debug("%s entfällt (Steuerung aus)", reg_entry.entity_id)
+            registry.async_remove(reg_entry.entity_id)
 
 
 async def async_write(

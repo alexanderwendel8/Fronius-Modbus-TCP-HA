@@ -2,6 +2,11 @@
 
 # Changelog
 
+## Unveröffentlicht
+
+- Behoben: Wurde **Steuerung erlauben** ausgeschaltet, blieben die Zahl- und Schalter-Entitäten der Steuerung als „nicht verfügbar“ stehen. Sie werden jetzt entfernt; die Anzeige-Sensoren kommen wie bisher zurück.
+- Dokumentation: Steuerung am echten Symo GEN24 8.0 getestet (Leistungsbegrenzung, Einspeisung aus/ein, Entladegrenze, Mindestreserve) und in „Getestete Geräte“ eingetragen.
+
 ## 0.2.3
 
 Angepasst an Home Assistant 2026.12 und erstmals an einem echten GEN24 getestet: Symo GEN24 8.0 mit Batterie und

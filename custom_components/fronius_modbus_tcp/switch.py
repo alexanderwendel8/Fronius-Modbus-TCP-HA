@@ -9,7 +9,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .coordinator import FroniusConfigEntry, FroniusCoordinator
-from .entity import FroniusEntity, async_write
+from .entity import FroniusEntity, async_write, remove_stale_controls
 
 PARALLEL_UPDATES = 1
 
@@ -49,6 +49,7 @@ async def async_setup_entry(
             FroniusStorageLimitSwitch(coordinator, BATTERY_DISCHARGE_LIMIT_ACTIVE),
             FroniusGridChargingSwitch(coordinator, BATTERY_GRID_CHARGING),
         ]
+    remove_stale_controls(hass, coordinator, "switch", entities)
     async_add_entities(entities)
 
 
