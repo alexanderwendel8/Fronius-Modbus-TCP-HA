@@ -2,6 +2,10 @@
 
 # Changelog
 
+## Unreleased
+
+- Development: The update check (`update-check.yml`) now runs daily at 01:23 UTC (02:23 or 03:23 in Vienna) instead of weekly on Monday.
+
 ## 0.2.4
 
 Control tested on the real Symo GEN24 8.0 and a bug found during the test fixed. The fix itself is checked by

@@ -2,6 +2,10 @@
 
 # Changelog
 
+## Unveröffentlicht
+
+- Entwicklung: Der Update-Check (`update-check.yml`) läuft jetzt täglich um 01:23 UTC (in Wien 02:23 bzw. 03:23 Uhr) statt wöchentlich am Montag.
+
 ## 0.2.4
 
 Steuerung am echten Symo GEN24 8.0 getestet und ein dabei gefundener Fehler behoben. Der Fix selbst ist mit

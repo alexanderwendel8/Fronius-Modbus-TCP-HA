@@ -7,8 +7,9 @@ name: Update check
 
 on:
   schedule:
-    # Weekly, Monday morning (UTC).
-    - cron: "41 5 * * 1"
+    # Daily at 01:23 UTC = 02:23 (winter) / 03:23 (summer) in Vienna, i.e. between
+    # 0 and 4 o'clock local time. GitHub may start scheduled runs later.
+    - cron: "23 1 * * *"
   workflow_dispatch:
 
 concurrency:

@@ -303,7 +303,7 @@ The tests start simulated Fronius devices (`tests/simulator.py`) as a real Modbu
 set up the integration in a Home Assistant test instance.
 
 In addition, the workflow [`update-check.yml`](.github/workflows/update-check.yml) checks the
-external components every Monday and opens an issue with the label `aktualisierung` for every
+external components every night (01:23 UTC) and opens an issue with the label `aktualisierung` for every
 outdated component:
 - **GitHub Actions** in `.github/workflows` with a version (new release; references to a
   branch such as `@main` are skipped)

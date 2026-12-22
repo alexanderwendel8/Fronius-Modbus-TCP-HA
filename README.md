@@ -303,7 +303,7 @@ Die Tests starten simulierte Fronius-Geräte (`tests/simulator.py`) als echten M
 richten die Integration in einer Home-Assistant-Testinstanz ein.
 
 Zusätzlich prüft der Workflow [`update-check.yml`](.github/workflows/update-check.yml)
-jeden Montag die externen Komponenten und legt für jede veraltete Komponente ein Issue mit
+täglich nachts (01:23 UTC) die externen Komponenten und legt für jede veraltete Komponente ein Issue mit
 dem Label `aktualisierung` an:
 - **GitHub Actions** in `.github/workflows` mit Versionsangabe (neues Release; Verweise auf einen
   Branch wie `@main` werden übersprungen)
