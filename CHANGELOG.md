@@ -2,6 +2,12 @@
 
 # Changelog
 
+## Unveröffentlicht
+
+- Entwicklung: GitHub Action `softprops/action-gh-release` auf v3.1.0 (neue Ausgaben, strengere Prüfung beim Hochladen von Dateien – die Workflows laden keine hoch), `ruff` auf 0.17.8, `mypy` auf 2.5.0. Testumgebung: `habluetooth` vorerst unter 10, weil das Test-Plugin mit 10.x nicht mehr läuft.
+- Behoben: Wurde **Steuerung erlauben** ausgeschaltet, blieben die Zahl- und Schalter-Entitäten der Steuerung als „nicht verfügbar“ stehen. Sie werden jetzt entfernt; die Anzeige-Sensoren kommen wie bisher zurück.
+- Dokumentation: Steuerung am echten Symo GEN24 8.0 getestet (Leistungsbegrenzung, Einspeisung aus/ein, Entladegrenze, Mindestreserve) und in „Getestete Geräte“ eingetragen.
+
 ## 0.2.3
 
 Angepasst an Home Assistant 2026.12 und erstmals an einem echten GEN24 getestet: Symo GEN24 8.0 mit Batterie und

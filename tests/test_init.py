@@ -1233,3 +1233,29 @@ async def test_options_reload_without_update_listener(hass: HomeAssistant, gen24
     assert entry.update_listeners == []
     assert await hass.config_entries.async_unload(entry.entry_id)
     await hass.async_block_till_done()
+
+
+async def test_disabling_control_removes_control_entities(
+    hass: HomeAssistant, gen24
+) -> None:
+    """Steuerung aus: Zahl-/Schalter-Entitäten verschwinden statt "unavailable"
+    zu bleiben, die Anzeige-Sensoren kommen zurück (am echten GEN24 gefunden)."""
+    entry = await _setup(hass, gen24.port, **{CONF_METER_UNIT_ID: 0})
+    await _enable_control(hass, entry)
+    ent_reg = er.async_get(hass)
+
+    def domains() -> set[str]:
+        return {e.domain for e in er.async_entries_for_config_entry(ent_reg, entry.entry_id)}
+
+    assert {"number", "switch"} <= domains()
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {CONF_ALLOW_CONTROL: False}
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+
+    assert domains() == {"sensor", "binary_sensor"}
+    assert ent_reg.async_get_entity_id("sensor", DOMAIN, "33333333_power_limit")
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()

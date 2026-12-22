@@ -15,7 +15,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .const import MAX_REVERT_SECONDS, MIN_REVERT_SECONDS
 from .coordinator import FroniusConfigEntry, FroniusCoordinator
-from .entity import FroniusEntity, async_write
+from .entity import FroniusEntity, async_write, remove_stale_controls
 
 PARALLEL_UPDATES = 1
 
@@ -87,6 +87,7 @@ async def async_setup_entry(
         if not coordinator.control_allowed:
             # Rückfallzeit gilt auch für das Leistungsfenster des Speichers
             entities.append(FroniusRevertTimeNumber(coordinator, REVERT_TIME))
+    remove_stale_controls(hass, coordinator, "number", entities)
     async_add_entities(entities)
 
 

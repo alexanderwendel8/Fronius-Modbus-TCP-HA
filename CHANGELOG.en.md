@@ -2,6 +2,12 @@
 
 # Changelog
 
+## Unreleased
+
+- Development: GitHub Action `softprops/action-gh-release` to v3.1.0 (new outputs, stricter checks when uploading files – the workflows upload none), `ruff` to 0.17.8, `mypy` to 2.5.0. Test environment: `habluetooth` kept below 10 for now because the test plugin no longer runs with 10.x.
+- Fixed: When **Allow control** was switched off, the number and switch entities of the control remained as "unavailable". They are now removed; the display sensors return as before.
+- Documentation: Control tested on the real Symo GEN24 8.0 (power limitation, feed-in off/on, discharge limit, minimum reserve) and added to "Tested devices".
+
 ## 0.2.3
 
 Adapted to Home Assistant 2026.12 and tested on a real GEN24 for the first time: Symo GEN24 8.0 with battery and
