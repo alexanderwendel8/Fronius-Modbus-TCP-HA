@@ -4,3 +4,7 @@ pytest-homeassistant-custom-component
 # Python 3.13 mit 3.11.2 sowie Python 3.14 (aktuelles Home Assistant) mit 3.13.1 und
 # der neuesten Version (Matrix in .github/workflows/validate.yml).
 pymodbus==3.11.2  # update-check: ignore (Mindestversion, siehe oben)
+# habluetooth 10 entfernt habluetooth.util.recover_adapter, das das Test-Plugin
+# (pytest-homeassistant-custom-component, Stand 0.13.375) noch patcht → alle Tests
+# brechen beim Einrichten ab. Grenze aufheben, sobald das Plugin nachgezogen hat.
+habluetooth<10  # update-check: ignore (Testumgebung, siehe oben)
