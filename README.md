@@ -152,6 +152,11 @@ dasselbe bleiben (gleiche Seriennummer); Entitäten und Historie bleiben erhalte
 Antwortet der Smart Meter beim Start nicht, wird der Wechselrichter trotzdem eingerichtet. Die Integration
 sucht den Zähler dann alle 5 Minuten erneut und lädt den Eintrag neu, sobald er gefunden wird.
 
+Bleibt das Feld „Modbus-Adresse Smart Meter“ leer und findet die automatische Suche bei der Einrichtung
+keinen Zähler, steht ein Hinweis im Log. Die Integration sucht dann im Betrieb alle 15 Minuten unter der
+Adresse des Gerätetyps weiter (GEN24: 200, Datamanager: 240). Findet sie den Zähler, trägt sie ihn fest
+ein und lädt den Eintrag neu. Wer keinen Smart Meter hat, trägt 0 ein; dann wird nicht gesucht.
+
 ## Steuerung (optional)
 
 Standardmäßig liest die Integration nur. Schreibende Entitäten gibt es erst nach

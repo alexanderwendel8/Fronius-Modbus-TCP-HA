@@ -8,6 +8,7 @@ from datetime import datetime, timedelta
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
@@ -23,12 +24,17 @@ from .api import (
 )
 from .const import (
     CONF_ALLOW_CONTROL,
+    CONF_METER_SEARCH,
+    CONF_METER_UNIT_ID,
     CONF_SCAN_INTERVAL,
     CONF_SITE_REGISTERS,
     DEFAULT_REVERT_SECONDS,
     DEFAULT_SCAN_INTERVAL_SECONDS,
     DOMAIN,
     METER_RETRY_INTERVAL,
+    METER_SEARCH_INTERVAL,
+    METER_UNIT_ID_DATAMANAGER,
+    METER_UNIT_ID_GEN24,
     MIN_REVERT_SECONDS,
     REVERT_INTERVAL_FACTOR,
 )
@@ -92,6 +98,10 @@ class FroniusCoordinator(DataUpdateCoordinator[FroniusData]):
         self.meters: dict[int, MeterInfo] = {}
         self._meter_next_retry: datetime | None = None
         self._meter_failed: set[int] = set()
+        # Bei der Einrichtung automatisch gesucht, aber keinen Zähler gefunden →
+        # im Betrieb weiter suchen (erste Suche gleich bei der ersten Abfrage)
+        self._meter_search = bool(entry.data.get(CONF_METER_SEARCH)) and not self._meter_units
+        self._meter_next_search: datetime | None = None
         # Gerät beim Start nicht erreichbar (z. B. nachts) → mit der zuletzt
         # erkannten Struktur gestartet; nach der ersten Antwort wird neu geladen
         self.started_from_cache = False
@@ -281,6 +291,52 @@ class FroniusCoordinator(DataUpdateCoordinator[FroniusData]):
             self._meter_next_retry = None
             self.hass.config_entries.async_schedule_reload(self.config_entry.entry_id)
 
+    async def _async_search_meter(self) -> None:
+        """Smart Meter suchen, der bei der Einrichtung nicht gefunden wurde.
+
+        Nur die Unit-ID des Gerätetyps (GEN24 200, Datamanager 240), ein Versuch
+        je Intervall. Gefunden → im Eintrag fest eintragen und neu laden.
+        """
+        now = dt_util.utcnow()
+        if self._meter_next_search is not None and now < self._meter_next_search:
+            return
+        self._meter_next_search = now + METER_SEARCH_INTERVAL
+        entry = self.config_entry
+        host = entry.data.get(CONF_HOST)
+        if any(
+            other.entry_id != entry.entry_id
+            and other.data.get(CONF_HOST) == host
+            and other.data.get(CONF_METER_UNIT_ID)
+            for other in self.hass.config_entries.async_entries(DOMAIN)
+        ):
+            # Zähler am selben Datamanager gehört schon einem anderen Eintrag
+            self._meter_search = False
+            self.hass.config_entries.async_update_entry(
+                entry, data={**entry.data, CONF_METER_SEARCH: False}
+            )
+            return
+        unit = (
+            METER_UNIT_ID_DATAMANAGER
+            if self.inverter.has_site_registers
+            else METER_UNIT_ID_GEN24
+        )
+        try:
+            await self.client.read_meter_info(unit)
+        except FroniusModbusError as err:
+            _LOGGER.debug("Smart Meter unter Unit-ID %s nicht gefunden: %s", unit, err)
+            return
+        _LOGGER.info(
+            "Smart Meter unter Unit-ID %s gefunden, wird eingetragen; "
+            "Eintrag wird neu geladen",
+            unit,
+        )
+        self._meter_search = False
+        self.hass.config_entries.async_update_entry(
+            entry,
+            data={**entry.data, CONF_METER_UNIT_ID: unit, CONF_METER_SEARCH: False},
+        )
+        self.hass.config_entries.async_schedule_reload(entry.entry_id)
+
     async def _async_update_data(self) -> FroniusData:
         data = FroniusData()
         try:
@@ -313,4 +369,6 @@ class FroniusCoordinator(DataUpdateCoordinator[FroniusData]):
             self.hass.config_entries.async_schedule_reload(self.config_entry.entry_id)
         elif len(self.meters) < len(self._meter_units):
             await self._async_retry_meter()
+        elif self._meter_search:
+            await self._async_search_meter()
         return data

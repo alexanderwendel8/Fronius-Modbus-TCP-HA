@@ -13,6 +13,7 @@ from homeassistant.helpers import entity_registry as er
 from custom_components.fronius_modbus_tcp.const import (
     CONF_ALLOW_CONTROL,
     CONF_EXTRA_METER_UNIT_IDS,
+    CONF_METER_SEARCH,
     CONF_METER_UNIT_ID,
     CONF_SCAN_INTERVAL,
     CONF_SITE_REGISTERS,
@@ -148,6 +149,8 @@ async def test_gen24_plus_with_meter(hass: HomeAssistant, gen24) -> None:
 async def test_meter_disabled(hass: HomeAssistant, gen24) -> None:
     entry = await _setup(hass, gen24.port, **{CONF_METER_UNIT_ID: 0})
     assert entry.data[CONF_METER_UNIT_ID] is None
+    # 0 = ausdrücklich kein Zähler: im Betrieb wird nicht gesucht
+    assert entry.data[CONF_METER_SEARCH] is False
     ent_reg = er.async_get(hass)
     assert ent_reg.async_get_entity_id("sensor", DOMAIN, "meter_M0000001_meter_power") is None
     assert await hass.config_entries.async_unload(entry.entry_id)
@@ -225,6 +228,48 @@ async def test_meter_found_later(hass: HomeAssistant, gen24, caplog) -> None:
     await hass.async_block_till_done()
 
 
+async def test_meter_search_after_setup(
+    hass: HomeAssistant, gen24_plain, caplog
+) -> None:
+    """Feld leer, Suche bei der Einrichtung erfolglos → Hinweis im Log, die
+    Integration sucht im Betrieb weiter und trägt den Zähler fest ein."""
+    from homeassistant.util import dt as dt_util
+
+    entry = await _setup(hass, gen24_plain.port)
+    assert entry.data[CONF_METER_UNIT_ID] is None
+    assert entry.data[CONF_METER_SEARCH] is True
+    assert "automatische Suche hat keinen Smart Meter gefunden" in caplog.text
+    ent_reg = er.async_get(hass)
+    uid = "meter_M0000001_meter_power"
+    assert not ent_reg.async_get_entity_id("sensor", DOMAIN, uid)
+
+    # Reconfigure schlägt weiter das leere Feld (automatische Suche) vor, nicht 0
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN,
+        context={
+            "source": config_entries.SOURCE_RECONFIGURE,
+            "entry_id": entry.entry_id,
+        },
+    )
+    fields = {str(key): key for key in result["data_schema"].schema}
+    assert fields[CONF_METER_UNIT_ID].description.get("suggested_value") is None
+    hass.config_entries.flow.async_abort(result["flow_id"])
+
+    # Zähler antwortet jetzt (z. B. war er beim Einrichten kurz nicht erreichbar)
+    gen24_plain.units[200] = sim.build_registers({200: sim.meter_213()})[200]
+    coordinator = entry.runtime_data
+    coordinator._meter_next_search = dt_util.utcnow()
+    await coordinator.async_refresh()
+    await hass.async_block_till_done()
+    assert entry.data[CONF_METER_UNIT_ID] == 200
+    assert entry.data[CONF_METER_SEARCH] is False
+    state = _state(hass, ent_reg, uid)
+    assert state is not None and state.state not in ("unknown", "unavailable")
+
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
+
+
 async def test_gen24_without_battery(hass: HomeAssistant, gen24_plain) -> None:
     entry = await _setup(hass, gen24_plain.port)
     assert entry.data[CONF_METER_UNIT_ID] is None
@@ -270,6 +315,7 @@ async def test_second_inverter_same_host_gets_no_meter(hass: HomeAssistant, sock
         )
         assert result["type"] is FlowResultType.CREATE_ENTRY
         assert result["result"].data[CONF_METER_UNIT_ID] is None
+        assert result["result"].data[CONF_METER_SEARCH] is False
         await hass.async_block_till_done()
         for entry in hass.config_entries.async_entries(DOMAIN):
             assert await hass.config_entries.async_unload(entry.entry_id)

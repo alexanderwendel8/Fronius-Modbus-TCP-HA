@@ -4,6 +4,18 @@
 
 ## Unveröffentlicht
 
+### Behoben
+
+- Smart Meter wurde beim GEN24 bei der Einrichtung manchmal nicht erkannt, obwohl das Feld leer blieb
+  (automatische Suche). Die Suche gibt jetzt nicht mehr auf, wenn der Wechselrichter einmal meldet, dass
+  der Zähler nicht geantwortet hat (Modbus-Gateway-Fehler 10/11), sondern fragt ein zweites Mal.
+- Findet die automatische Suche bei der Einrichtung keinen Zähler, steht jetzt ein Hinweis im Log, und die
+  Integration sucht im Betrieb alle 15 Minuten weiter. Ein gefundener Zähler wird fest eingetragen. Mit 0 im
+  Feld („kein Smart Meter“) wird wie bisher nicht gesucht; beides wird jetzt getrennt gespeichert. Gilt für
+  neue Einrichtungen und nach **Reconfigure**.
+
+### Dokumentation und Entwicklung
+
 - Entwicklung: Der Update-Check (`update-check.yml`) läuft jetzt täglich um 01:23 UTC (in Wien 02:23 bzw. 03:23 Uhr) statt wöchentlich am Montag.
 
 ## 0.2.4
