@@ -603,7 +603,8 @@ async def test_hybrid_storage_skips_revert_time(datamanager, caplog) -> None:
 
 async def test_detect_meter_retries_after_timeout(gen24) -> None:
     """Erste Abfrage ohne Antwort (z. B. direkt nach der Wechselrichter-Abfrage):
-    zweiter Versuch findet den Zähler; eine Fehlerantwort wird nicht wiederholt."""
+    zweiter Versuch findet den Zähler. Gateway-Fehler werden wiederholt,
+    "Adresse gibt es nicht" nicht."""
     from unittest.mock import patch
 
     from custom_components.fronius_modbus_tcp.api import FroniusConnectionError
@@ -622,8 +623,21 @@ async def test_detect_meter_retries_after_timeout(gen24) -> None:
     assert meter is not None and meter.unit_id == 200
     assert calls == [200, 200]
 
+    # Gateway-Fehler 11 (Zähler antwortet nicht, Simulator: Unit fehlt): ein
+    # zweiter Versuch, danach aufgeben
     calls.clear()
     with patch.object(FroniusModbusClient, "read_meter_info", lambda self, unit: (
         calls.append(unit), original(self, unit))[1]):
         assert await async_detect_meter("127.0.0.1", gen24.port, [201]) is None
-    assert calls == [201]  # Modbus-Fehlerantwort: kein zweiter Versuch
+    assert calls == [201, 201]
+
+    # "Adresse gibt es nicht" (Code 2) ist eindeutig: kein zweiter Versuch
+    calls.clear()
+
+    async def illegal_address(self, unit):
+        calls.append(unit)
+        raise FroniusModbusError("Illegal Data Address", 2)
+
+    with patch.object(FroniusModbusClient, "read_meter_info", illegal_address):
+        assert await async_detect_meter("127.0.0.1", gen24.port, [201]) is None
+    assert calls == [201]

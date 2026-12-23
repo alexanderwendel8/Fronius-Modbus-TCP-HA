@@ -47,6 +47,7 @@ from .client_pool import async_acquire_client, async_release_client
 from .const import (
     CONF_ALLOW_CONTROL,
     CONF_EXTRA_METER_UNIT_IDS,
+    CONF_METER_SEARCH,
     CONF_METER_UNIT_ID,
     CONF_SCAN_INTERVAL,
     CONF_SITE_REGISTERS,
@@ -57,6 +58,7 @@ from .const import (
     DOMAIN,
     MANUFACTURER,
     MAX_SCAN_INTERVAL_SECONDS,
+    METER_SEARCH_INTERVAL,
     METER_UNIT_ID_CANDIDATES,
     METER_UNIT_ID_NONE,
     MIN_SCAN_INTERVAL_SECONDS,
@@ -172,6 +174,7 @@ class FroniusModbusConfigFlow(ConfigFlow, domain=DOMAIN):
             await async_release_client(self.hass, host, port)
 
         meter_unit: int | None = None
+        meter_search = False
         if not errors:
             requested = user_input.get(CONF_METER_UNIT_ID)
             if requested is None:
@@ -180,6 +183,18 @@ class FroniusModbusConfigFlow(ConfigFlow, domain=DOMAIN):
                         host, port, METER_UNIT_ID_CANDIDATES
                     )
                     meter_unit = meter.unit_id if meter else None
+                    if meter is None:
+                        # leer gelassen = Zähler erwartet: im Betrieb weiter suchen
+                        meter_search = True
+                        _LOGGER.warning(
+                            "Einrichtung %s:%s: automatische Suche hat keinen Smart "
+                            "Meter gefunden (Unit-IDs %s). Die Integration sucht im "
+                            "Betrieb alle %s Minuten weiter. Zähler fest eintragen: "
+                            "Reconfigure mit der Modbus-Adresse (GEN24: 200, "
+                            "Datamanager: 240); kein Zähler vorhanden: 0 eintragen",
+                            host, port, METER_UNIT_ID_CANDIDATES,
+                            int(METER_SEARCH_INTERVAL.total_seconds() // 60),
+                        )
                 else:
                     _LOGGER.info(
                         "Einrichtung %s: Smart Meter bereits einem anderen "
@@ -219,6 +234,7 @@ class FroniusModbusConfigFlow(ConfigFlow, domain=DOMAIN):
             CONF_PORT: port,
             CONF_UNIT_ID: unit,
             CONF_METER_UNIT_ID: meter_unit,
+            CONF_METER_SEARCH: meter_search,
             CONF_EXTRA_METER_UNIT_IDS: extra_units,
         }
         if info is not None and info.site_registers_confirmed:
@@ -323,9 +339,10 @@ class FroniusModbusConfigFlow(ConfigFlow, domain=DOMAIN):
         suggested = user_input or {
             **entry.data,
             # ohne Zähler eingerichtet → 0 vorschlagen, damit sich daran nichts
-            # ändert; Feld leeren startet die automatische Suche
+            # ändert; Feld leeren startet die automatische Suche. Läuft die Suche
+            # noch (bei der Einrichtung keiner gefunden), bleibt das Feld leer.
             CONF_METER_UNIT_ID: entry.data.get(CONF_METER_UNIT_ID)
-            or METER_UNIT_ID_NONE,
+            or (None if entry.data.get(CONF_METER_SEARCH) else METER_UNIT_ID_NONE),
             CONF_EXTRA_METER_UNIT_IDS: ", ".join(
                 str(u) for u in entry.data.get(CONF_EXTRA_METER_UNIT_IDS, [])
             ),

@@ -12,6 +12,9 @@ CONF_UNIT_ID: Final = "unit_id"
 CONF_METER_UNIT_ID: Final = "meter_unit_id"
 # Weitere Smart Meter (GEN24: 201–204, Datamanager: 241–244) als Liste von Unit-IDs
 CONF_EXTRA_METER_UNIT_IDS: Final = "extra_meter_unit_ids"
+# Feld leer gelassen, aber bei der Einrichtung kein Zähler gefunden → im Betrieb
+# weiter suchen (im Unterschied zu 0 = ausdrücklich kein Zähler)
+CONF_METER_SEARCH: Final = "meter_search"
 # Gespeichertes Erkennungsergebnis: Fronius-Register 500-513 vorhanden (Datamanager)
 CONF_SITE_REGISTERS: Final = "site_registers"
 # Option: schreibende Entitäten (Leistungsbegrenzung, Standby …) anlegen
@@ -32,9 +35,10 @@ REVERT_INTERVAL_FACTOR: Final = 3
 # Fronius: GEN24 ≥ 1 s, Datamanager ≥ 10 s (Antwort läuft über Solar Net)
 DEFAULT_TIMEOUT: Final = 10
 DEFAULT_RETRIES: Final = 1
-# Zählersuche: kurzer Timeout je Versuch, ein zweiter Versuch bei Timeout oder
-# Verbindungsabbruch (z. B. direkt nach der Wechselrichter-Abfrage). Eine
-# Modbus-Fehlerantwort ist eindeutig und wird nicht wiederholt.
+# Zählersuche: kurzer Timeout je Versuch, ein zweiter Versuch bei Timeout,
+# Verbindungsabbruch (z. B. direkt nach der Wechselrichter-Abfrage) oder einer
+# Gateway-Fehlerantwort (Code 10/11: Zähler hat nicht geantwortet). Nur
+# "Funktion/Adresse gibt es nicht" (Code 1/2) ist eindeutig.
 METER_PROBE_TIMEOUT: Final = 5
 METER_PROBE_ATTEMPTS: Final = 2
 
@@ -45,6 +49,8 @@ METER_UNIT_ID_CANDIDATES: Final = [METER_UNIT_ID_GEN24, METER_UNIT_ID_DATAMANAGE
 METER_UNIT_ID_NONE: Final = 0  # im Formular: 0 = kein Smart Meter
 # Beim Start nicht gefundener Zähler: Abstand zwischen den erneuten Suchen
 METER_RETRY_INTERVAL: Final = timedelta(minutes=5)
+# Automatische Suche im Betrieb (bei der Einrichtung keiner gefunden): Abstand
+METER_SEARCH_INTERVAL: Final = timedelta(minutes=15)
 
 # Rückfallzeit (RvrtTms) für Vorgaben: Fällt Home Assistant aus, kehrt der
 # Wechselrichter danach von selbst in den Normalbetrieb zurück. Jede Modbus-

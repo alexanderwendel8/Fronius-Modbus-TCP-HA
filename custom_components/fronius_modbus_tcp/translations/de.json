@@ -16,7 +16,7 @@
           "host": "Hostname oder IP-Adresse des Wechselrichters bzw. Datamanagers.",
           "port": "Modbus-TCP-Port: 502 (Standard) oder 1502 (Option beim GEN24).",
           "unit_id": "GEN24, Tauro, Verto: immer 1. Datamanager (Symo, Primo, Galvo, Eco …): Wechselrichter-Nummer laut Display; Nummer 00 = Adresse 100.",
-          "meter_unit_id": "Leer lassen für automatische Suche (GEN24: 200, Datamanager: 240). 0 eintragen, wenn kein Smart Meter gelesen werden soll.",
+          "meter_unit_id": "Leer lassen für automatische Suche (GEN24: 200, Datamanager: 240); wird keiner gefunden, sucht die Integration im Betrieb weiter. 0 eintragen, wenn kein Smart Meter gelesen werden soll.",
           "extra_meter_unit_ids": "Modbus-Adressen weiterer Smart Meter, durch Komma getrennt (GEN24: 201–204, Datamanager: 241–244). Leer lassen, wenn es nur einen gibt."
         }
       },
@@ -34,7 +34,7 @@
           "host": "Hostname oder IP-Adresse des Wechselrichters bzw. Datamanagers.",
           "port": "Modbus-TCP-Port: 502 (Standard) oder 1502 (Option beim GEN24).",
           "unit_id": "GEN24, Tauro, Verto: immer 1. Datamanager (Symo, Primo, Galvo, Eco …): Wechselrichter-Nummer laut Display; Nummer 00 = Adresse 100.",
-          "meter_unit_id": "Leer lassen für automatische Suche (GEN24: 200, Datamanager: 240). 0 eintragen, wenn kein Smart Meter gelesen werden soll.",
+          "meter_unit_id": "Leer lassen für automatische Suche (GEN24: 200, Datamanager: 240); wird keiner gefunden, sucht die Integration im Betrieb weiter. 0 eintragen, wenn kein Smart Meter gelesen werden soll.",
           "extra_meter_unit_ids": "Modbus-Adressen weiterer Smart Meter, durch Komma getrennt (GEN24: 201–204, Datamanager: 241–244). Leer lassen, wenn es nur einen gibt."
         }
       }

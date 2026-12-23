@@ -153,6 +153,11 @@ stay the same (same serial number); entities and history are kept.
 If the Smart Meter does not respond at startup, the inverter is set up anyway. The integration then
 searches for the meter again every 5 minutes and reloads the entry as soon as it is found.
 
+If the "Smart Meter Modbus address" field is left empty and the automatic search finds no meter during
+setup, a note is written to the log. The integration then keeps searching every 15 minutes at the address
+for the device type (GEN24: 200, Datamanager: 240). Once it finds the meter, it stores it permanently and
+reloads the entry. Without a Smart Meter, enter 0; then no search takes place.
+
 ## Control (optional)
 
 By default, the integration only reads. Writing entities are only available after

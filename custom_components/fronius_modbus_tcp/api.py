@@ -28,6 +28,8 @@ MAX_REGISTERS_PER_READ = 120
 # Unterschied zu vorübergehenden Fehlern (Gerät beschäftigt, Gateway-Timeout …)
 EXC_ILLEGAL_FUNCTION = 1
 EXC_ILLEGAL_ADDRESS = 2
+EXC_GATEWAY_PATH = 10
+EXC_GATEWAY_TARGET = 11
 
 
 class FroniusModbusError(Exception):
@@ -658,8 +660,14 @@ async def async_detect_meter(
                     await client.close(final=False)
                     continue
                 except FroniusModbusError as err:
-                    # Fehlerantwort des Geräts: unter dieser ID gibt es keinen Zähler
-                    _LOGGER.debug("Zählersuche %s:%s Unit %s: %s", host, port, unit, err)
+                    _LOGGER.debug(
+                        "Zählersuche %s:%s Unit %s (Versuch %s): %s",
+                        host, port, unit, attempt, err,
+                    )
+                    if err.exception_code in (EXC_GATEWAY_PATH, EXC_GATEWAY_TARGET):
+                        # GEN24 als Gateway: Zähler hat (diesmal) nicht geantwortet
+                        continue
+                    # sonstige Fehlerantwort: unter dieser ID gibt es keinen Zähler
                     break
                 _LOGGER.info(
                     "Smart Meter %s %s (Modell %s) unter Unit-ID %s gefunden",

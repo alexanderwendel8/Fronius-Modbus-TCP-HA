@@ -4,6 +4,18 @@
 
 ## Unreleased
 
+### Fixed
+
+- The Smart Meter of a GEN24 was sometimes not detected during setup although the field was left empty
+  (automatic search). The search no longer gives up when the inverter reports once that the meter did not
+  respond (Modbus gateway error 10/11), but asks a second time.
+- If the automatic search finds no meter during setup, a note is now written to the log and the
+  integration keeps searching every 15 minutes during operation. A meter found is stored permanently. With
+  0 in the field ("no Smart Meter") there is no search, as before; both cases are now stored separately.
+  Applies to new setups and after **Reconfigure**.
+
+### Documentation and development
+
 - Development: The update check (`update-check.yml`) now runs daily at 01:23 UTC (02:23 or 03:23 in Vienna) instead of weekly on Monday.
 
 ## 0.2.4

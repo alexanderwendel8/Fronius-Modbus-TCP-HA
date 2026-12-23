@@ -16,7 +16,7 @@
           "host": "Hostname or IP address of the inverter or Datamanager.",
           "port": "Modbus TCP port: 502 (default) or 1502 (GEN24 option).",
           "unit_id": "GEN24, Tauro, Verto: always 1. Datamanager (Symo, Primo, Galvo, Eco …): the inverter number from the inverter display; number 00 = address 100.",
-          "meter_unit_id": "Leave empty for automatic detection (GEN24: 200, Datamanager: 240). Enter 0 if no Smart Meter should be read.",
+          "meter_unit_id": "Leave empty for automatic detection (GEN24: 200, Datamanager: 240); if none is found, the integration keeps searching. Enter 0 if no Smart Meter should be read.",
           "extra_meter_unit_ids": "Modbus addresses of further Smart Meters, separated by commas (GEN24: 201–204, Datamanager: 241–244). Leave empty if there is only one."
         }
       },
@@ -34,7 +34,7 @@
           "host": "Hostname or IP address of the inverter or Datamanager.",
           "port": "Modbus TCP port: 502 (default) or 1502 (GEN24 option).",
           "unit_id": "GEN24, Tauro, Verto: always 1. Datamanager (Symo, Primo, Galvo, Eco …): the inverter number from the inverter display; number 00 = address 100.",
-          "meter_unit_id": "Leave empty for automatic detection (GEN24: 200, Datamanager: 240). Enter 0 if no Smart Meter should be read.",
+          "meter_unit_id": "Leave empty for automatic detection (GEN24: 200, Datamanager: 240); if none is found, the integration keeps searching. Enter 0 if no Smart Meter should be read.",
           "extra_meter_unit_ids": "Modbus addresses of further Smart Meters, separated by commas (GEN24: 201–204, Datamanager: 241–244). Leave empty if there is only one."
         }
       }
