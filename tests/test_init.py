@@ -1336,6 +1336,9 @@ async def test_slower_polling_while_inverter_offline(
         expected = OFFLINE_SCAN_INTERVAL if attempt == OFFLINE_FAILURE_THRESHOLD else normal
         assert coordinator.update_interval == expected
     assert "bei Datamanager-Geräten nachts üblich" in caplog.text
+    # Gerät antwortet nur nicht: Home Assistants "Error fetching" kommt als INFO
+    fetching = [r for r in caplog.records if "Error fetching" in r.getMessage()]
+    assert fetching and all(r.levelname == "INFO" for r in fetching)
     assert "Abfrage nur noch alle 5 Minuten" in caplog.text
     # Weitere Fehlversuche ändern nichts mehr
     await coordinator.async_refresh()
@@ -1354,3 +1357,45 @@ async def test_slower_polling_while_inverter_offline(
         await hass.async_block_till_done()
     finally:
         await server.stop()
+
+
+async def test_fast_meter_power(hass: HomeAssistant, gen24) -> None:
+    """Option: Netzleistung zusätzlich schnell lesen."""
+    from datetime import timedelta
+
+    from custom_components.fronius_modbus_tcp.const import CONF_METER_POWER_INTERVAL
+
+    entry = await _setup(hass, gen24.port)
+    assert entry.runtime_data.meter_power_coordinator is None  # Standard: aus
+    ent_reg = er.async_get(hass)
+    power = ent_reg.async_get_entity_id("sensor", DOMAIN, "meter_M0000001_meter_power")
+    assert hass.states.get(power).state == "-1500.0"
+
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"],
+        {CONF_ALLOW_CONTROL: False, CONF_SCAN_INTERVAL: 10, CONF_METER_POWER_INTERVAL: 2},
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    assert entry.options[CONF_METER_POWER_INTERVAL] == 2
+    coordinator = entry.runtime_data
+    fast = coordinator.meter_power_coordinator
+    assert fast is not None and fast.update_interval == timedelta(seconds=2)
+
+    # Neue Netzleistung: das schnelle Lesen liefert sie vor der normalen Abfrage
+    gen24.units[200] = sim.build_registers({200: sim.meter_213(power=-800.0)})[200]
+    await fast.async_refresh()
+    await hass.async_block_till_done()
+    assert hass.states.get(power).state == "-800.0"
+    assert coordinator.data.values["meter_power"] == -1500.0  # normale Abfrage
+
+    # Wechselrichter antwortet nicht → schnelles Lesen setzt aus
+    coordinator.last_update_success = False
+    gen24.units[200] = sim.build_registers({200: sim.meter_213(power=-100.0)})[200]
+    await fast.async_refresh()
+    assert fast.data is None
+    coordinator.last_update_success = True
+
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()

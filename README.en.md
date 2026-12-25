@@ -7,9 +7,30 @@ Solar.web. It supports GEN24/Tauro/Verto as well as older devices behind a Datam
 (Symo, Primo, Galvo, Eco, Symo Hybrid …), each with PV strings, battery and Fronius Smart Meter.
 Optionally, power limitation and feed-in can be controlled from Home Assistant.
 
-> **Status:** Version 0.2 – in use on a real Symo 3.0-3-M behind a Datamanager 2.0
-> (see [Tested devices](#tested-devices)); GEN24, battery and Smart Meter only tested against
-> simulated devices so far. Reports about further devices are welcome.
+> **Status:** Version 0.2 – in continuous use on two real devices (see [Tested devices](#tested-devices)):
+> a Symo 3.0-3-M behind a Datamanager 2.0 and a Symo GEN24 8.0 with battery and Smart Meter TS 65A-3,
+> each with measurements and control. Only tested against simulated devices so far: the Symo Hybrid
+> and charging from the grid. Reports about further devices are welcome.
+
+## Advantages at a glance
+
+- **Float and int+SF without switching:** Both SunSpec settings are read completely, including the
+  Smart Meter. Nothing has to be changed on the inverter for this.
+- **Thorough support for Datamanager devices:** state code and error classes in plain text, SunSpec events,
+  site values and the exact 64-bit energy counter. The differences between device generations (e.g. the
+  meaning of `EvtVnd` and `StVnd`) are taken into account.
+- **Safe control:** Every setpoint is written with a fallback time. If Home Assistant fails, the inverter
+  returns to normal operation by itself; a throttling, a standby or a discharge limit cannot get stuck.
+- **Quiet during the nightly shutdown:** If the device does not respond, this is logged once as info and
+  so is its return, as the Home Assistant rule [log-when-unavailable](https://developers.home-assistant.io/docs/core/integration-quality-scale/rules/log-when-unavailable/) requires. Until it returns,
+  it is polled only every 5 minutes.
+- **Start without the device:** If the inverter cannot be reached when Home Assistant starts, the entry
+  starts with the most recently detected device structure.
+- **Grid power every second (optional):** e.g. for a battery control that follows feed-in and draw.
+- **Lean:** only Modbus TCP via `pymodbus` – no cloud, no web API, no credentials, no other integration
+  required; runs from Home Assistant 2026.2.
+- **Traceable:** documentation in German and English, the Fronius register maps and manuals are included
+  in the repository.
 
 ## Features
 
@@ -218,11 +239,18 @@ integration then does not write the fallback time and reports this once in the l
 On the Datamanager, the charge and discharge limit values show only the limits set via Modbus by default,
 not system-wide restrictions (Fronius register 217 `F_Storage_Restrictions_View_Mode`, 0 = "local").
 
-**Not tested with a real battery** – only against simulated devices so far.
+**Tested with a real battery** (Symo GEN24 8.0): discharge limit and minimum reserve. Charging from the
+grid and the Symo Hybrid only against simulated devices so far.
 
 **Polling interval:** In the same dialog (**Configure**) you can set how often the device is polled:
 5–60 s, default 10 s. Datamanager devices respond slowly; a longer interval reduces their load.
 The fallback time is always at least three times the polling interval.
+
+**Fast grid power:** Also in the **Configure** dialog: if a value of 1–60 s is entered here (default 0 =
+off), the integration additionally reads only the Smart Meter's grid power at this interval, e.g. for a
+battery control that follows feed-in and draw. The meter's *Power* entity then shows the fast value; all
+other values still arrive at the polling interval. Intended for GEN24/Tauro/Verto; Datamanager devices
+respond slowly. While the device or the meter does not respond in the normal poll, fast reading pauses.
 
 **Fallback time:** Every setting is written with a fallback time. Since every Modbus request restarts the
 timer in the inverter, a setting stays active as long as Home Assistant is running. If Home Assistant
@@ -255,7 +283,9 @@ and detects the structure afresh. Only for the very first setup does the device 
 
 If the inverter stops responding during operation (every evening for Datamanager devices), the log shows
 "Wechselrichter antwortet nicht (bei Datamanager-Geräten nachts üblich)" ("inverter not responding, usual
-at night for Datamanager devices") once. After three failed attempts the integration polls only every
+at night for Datamanager devices") once as info, and so does its return – as Home Assistant's rule
+[log-when-unavailable](https://developers.home-assistant.io/docs/core/integration-quality-scale/rules/log-when-unavailable/) requires. If the device instead answers with an error, it stays an ERROR.
+After three failed attempts the integration polls only every
 5 minutes until it responds again; then the configured scan interval applies again. This saves pymodbus
 error messages in the log and load on the Datamanager. In the morning it can therefore take up to
 5 minutes until values arrive again.

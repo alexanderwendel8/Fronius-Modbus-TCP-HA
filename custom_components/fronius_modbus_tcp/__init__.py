@@ -8,8 +8,19 @@ from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers import device_registry as dr
 
 from .client_pool import async_acquire_client, async_release_client
-from .const import CONF_EXTRA_METER_UNIT_IDS, CONF_METER_UNIT_ID, CONF_UNIT_ID
-from .coordinator import FroniusConfigEntry, FroniusCoordinator, structure_store
+from .const import (
+    CONF_EXTRA_METER_UNIT_IDS,
+    CONF_METER_POWER_INTERVAL,
+    CONF_METER_UNIT_ID,
+    CONF_UNIT_ID,
+    DEFAULT_METER_POWER_INTERVAL_SECONDS,
+)
+from .coordinator import (
+    FroniusConfigEntry,
+    FroniusCoordinator,
+    FroniusMeterPowerCoordinator,
+    structure_store,
+)
 from .entity import inverter_device_fields
 
 PLATFORMS: list[Platform] = [
@@ -58,6 +69,16 @@ async def async_setup_entry(hass: HomeAssistant, entry: FroniusConfigEntry) -> b
         config_entry_id=entry.entry_id, **inverter_device_fields(coordinator)
     )
     coordinator.inverter_registry_id = device.id
+    # Optional: Netzleistung des Hauptzählers zusätzlich schnell lesen. Der
+    # Koordinator startet, sobald die Leistungs-Entität sich anmeldet, und endet
+    # mit dem Entladen des Eintrags.
+    fast = int(
+        entry.options.get(CONF_METER_POWER_INTERVAL, DEFAULT_METER_POWER_INTERVAL_SECONDS)
+    )
+    if fast > 0 and coordinator.meter is not None:
+        coordinator.meter_power_coordinator = FroniusMeterPowerCoordinator(
+            coordinator, fast
+        )
     entry.runtime_data = coordinator
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     # Geänderte Optionen laden den Eintrag über OptionsFlowWithReload neu

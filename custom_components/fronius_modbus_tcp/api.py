@@ -470,6 +470,22 @@ class FroniusModbusClient:
             return sunspec.parse_meter_float(regs)
         return sunspec.parse_meter_int_sf(regs)
 
+    async def read_meter_power(self, info: MeterInfo) -> float | None:
+        """Nur die Gesamtleistung eines Zählers lesen (für schnelles Lesen).
+
+        Beim int+SF-Modell wird der Skalierungsfaktor jedes Mal mitgelesen.
+        """
+        start = info.models[info.meter_model][0]
+        if info.meter_model in sunspec.METER_FLOAT_MODELS:
+            regs = await self.read(info.unit_id, start + sunspec.METER_POWER_FLOAT_OFFSET, 2)
+            return sunspec.parse_meter_power_float(regs)
+        regs = await self.read(
+            info.unit_id,
+            start + sunspec.METER_POWER_INT_SF_OFFSET,
+            sunspec.METER_POWER_INT_SF_COUNT,
+        )
+        return sunspec.parse_meter_power_int_sf(regs)
+
 
     # --- Steuerung (nur mit Option "Steuerung erlauben") ---------------------
 

@@ -16,6 +16,9 @@ from homeassistant.util import dt as dt_util
 
 from . import sunspec
 from .api import (
+    EXC_GATEWAY_PATH,
+    EXC_GATEWAY_TARGET,
+    FroniusConnectionError,
     FroniusData,
     FroniusModbusClient,
     FroniusModbusError,
@@ -42,6 +45,48 @@ from .const import (
 )
 
 _LOGGER = logging.getLogger(__name__)
+
+
+class DeviceUnreachable(UpdateFailed):
+    """Gerät antwortet nicht (aus, Nachtabschaltung, Netzwerk) – kein Defekt."""
+
+
+def _is_unreachable(err: FroniusModbusError) -> bool:
+    """Keine Antwort: Verbindung/Timeout oder Gateway meldet "Ziel antwortet nicht".
+
+    Antwortet das Gerät dagegen mit einem anderen Fehler (z. B. unzulässige
+    Adresse), ist das ein echter Fehler und bleibt einer.
+    """
+    return isinstance(err, FroniusConnectionError) or err.exception_code in (
+        EXC_GATEWAY_PATH,
+        EXC_GATEWAY_TARGET,
+    )
+
+
+class _UnreachableIsInfo(logging.Filter):
+    """Ausfall eines Geräts als INFO statt ERROR protokollieren.
+
+    Der DataUpdateCoordinator von Home Assistant meldet den ersten Fehler einer
+    Abfrage fest als ERROR ("Error fetching … data"), die Rückkehr als INFO.
+    Für ein Gerät, das nur nicht antwortet (Datamanager-Geräte jeden Abend),
+    verlangt die Qualitätsregel "log-when-unavailable" dagegen INFO. Home
+    Assistant formatiert die Meldung erst später; die Ausnahme steckt daher
+    noch als Objekt in record.args und lässt sich am Typ erkennen. Es wird
+    nichts unterdrückt, nur die Stufe gesenkt.
+    """
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        if record.levelno == logging.ERROR and any(
+            isinstance(arg, DeviceUnreachable) for arg in record.args or ()
+        ):
+            record.levelno = logging.INFO
+            record.levelname = logging.getLevelName(logging.INFO)
+        return True
+
+
+# Auf genau diesem Logger: Mit ihm werden die Koordinatoren angelegt, und ein
+# Filter greift nur bei Meldungen seines eigenen Loggers, nicht bei Kindern.
+_LOGGER.addFilter(_UnreachableIsInfo())
 
 type FroniusConfigEntry = ConfigEntry[FroniusCoordinator]
 
@@ -100,6 +145,8 @@ class FroniusCoordinator(DataUpdateCoordinator[FroniusData]):
         self.meters: dict[int, MeterInfo] = {}
         self._meter_next_retry: datetime | None = None
         self._meter_failed: set[int] = set()
+        # Optionales schnelles Lesen der Netzleistung (gesetzt beim Einrichten)
+        self.meter_power_coordinator: FroniusMeterPowerCoordinator | None = None
         # Bei der Einrichtung automatisch gesucht, aber keinen Zähler gefunden →
         # im Betrieb weiter suchen (erste Suche gleich bei der ersten Abfrage)
         self._meter_search = bool(entry.data.get(CONF_METER_SEARCH)) and not self._meter_units
@@ -112,6 +159,11 @@ class FroniusCoordinator(DataUpdateCoordinator[FroniusData]):
         self._store = structure_store(hass, entry.entry_id)
         # Rückfallzeit für Vorgaben; gesetzt/wiederhergestellt von der Number-Entität
         self.revert_seconds = max(DEFAULT_REVERT_SECONDS, self.min_revert_seconds)
+
+    @property
+    def meter_failed(self) -> set[int]:
+        """Unit-IDs der Zähler, die bei der letzten Abfrage nicht geantwortet haben."""
+        return self._meter_failed
 
     @property
     def meter(self) -> MeterInfo | None:
@@ -356,10 +408,12 @@ class FroniusCoordinator(DataUpdateCoordinator[FroniusData]):
                     "%s Minuten, bis er wieder antwortet",
                     int(OFFLINE_SCAN_INTERVAL.total_seconds() // 60),
                 )
-            raise UpdateFailed(
-                "Wechselrichter antwortet nicht (bei Datamanager-Geräten nachts "
-                f"üblich): {err}"
-            ) from err
+            if _is_unreachable(err):
+                raise DeviceUnreachable(
+                    "Wechselrichter antwortet nicht (bei Datamanager-Geräten nachts "
+                    f"üblich): {err}"
+                ) from err
+            raise UpdateFailed(f"Fehler beim Lesen des Wechselrichters: {err}") from err
         if self._inverter_failures >= OFFLINE_FAILURE_THRESHOLD:
             self.update_interval = timedelta(seconds=self.scan_interval_seconds)
             _LOGGER.info(
@@ -396,3 +450,43 @@ class FroniusCoordinator(DataUpdateCoordinator[FroniusData]):
         elif self._meter_search:
             await self._async_search_meter()
         return data
+
+
+class FroniusMeterPowerCoordinator(DataUpdateCoordinator[float | None]):
+    """Liest nur die Netzleistung des Hauptzählers, in kurzem Abstand.
+
+    Optional (Option "Netzleistung schnell lesen"), z. B. für eine
+    Batteriesteuerung, die Einspeisung und Bezug folgt. Die Abfragen laufen über
+    dieselbe Verbindung und denselben Lock wie die normale Abfrage, also strikt
+    nacheinander. Antwortet der Wechselrichter oder der Zähler in der normalen
+    Abfrage nicht, setzt das schnelle Lesen aus, bis er wieder antwortet.
+    """
+
+    config_entry: FroniusConfigEntry
+
+    def __init__(self, main: FroniusCoordinator, interval_seconds: int) -> None:
+        super().__init__(
+            main.hass,
+            _LOGGER,
+            config_entry=main.config_entry,
+            name=f"{DOMAIN}_meter_power",
+            update_interval=timedelta(seconds=interval_seconds),
+        )
+        self.main = main
+
+    async def _async_update_data(self) -> float | None:
+        main, meter = self.main, self.main.meter
+        if (
+            meter is None
+            or not main.last_update_success
+            or meter.unit_id in main.meter_failed
+        ):
+            # Wert der normalen Abfrage verwenden (die Entität ist dann ohnehin
+            # nicht verfügbar oder zeigt den zuletzt normal gelesenen Wert)
+            return None
+        try:
+            return await main.client.read_meter_power(meter)
+        except FroniusModbusError as err:
+            if _is_unreachable(err):
+                raise DeviceUnreachable(f"Smart Meter antwortet nicht: {err}") from err
+            raise UpdateFailed(f"Fehler beim Lesen der Netzleistung: {err}") from err

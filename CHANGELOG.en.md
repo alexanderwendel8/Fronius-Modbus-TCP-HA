@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+### New
+
+- Option **Fast grid power** (in the **Configure** dialog, 1–60 s, default off): additionally reads only the
+  Smart Meter's grid power at a short interval, e.g. for a battery control that follows feed-in and draw.
+  The meter's *Power* entity then shows this value.
+
 ### Fixed
 
 - The Smart Meter of a GEN24 was sometimes not detected during setup although the field was left empty
@@ -20,9 +26,15 @@
   as the Symo): the message now says that this is usual at night, and after three failed attempts the
   integration polls only every 5 minutes until it responds again. Previously every poll added new
   pymodbus error messages.
+- If the device merely does not respond (connection, timeout, gateway error 10/11), Home Assistant's
+  "Error fetching …" message is now logged as info instead of ERROR, as the Home Assistant rule
+  "log-when-unavailable" requires. If the device answers with an error, it stays an ERROR.
 
 ### Documentation and development
 
+- Documentation: README with a section "Advantages at a glance"; status and storage control brought up to
+  date with the tests on the real Symo GEN24 8.0 (until now it said GEN24, battery and Smart Meter had only
+  been tested against simulations).
 - Development: The update check (`update-check.yml`) now runs daily at 01:23 UTC (02:23 or 03:23 in Vienna) instead of weekly on Monday.
 
 ## 0.2.4

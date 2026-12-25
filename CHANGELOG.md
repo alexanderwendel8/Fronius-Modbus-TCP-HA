@@ -4,6 +4,12 @@
 
 ## Unveröffentlicht
 
+### Neu
+
+- Option **Netzleistung schnell lesen** (im Dialog „Konfigurieren“, 1–60 s, Standard aus): liest zusätzlich
+  nur die Netzleistung des Smart Meters in kurzem Abstand, z. B. für eine Batteriesteuerung, die Einspeisung
+  und Bezug folgt. Die Entität *Leistung* des Zählers zeigt dann diesen Wert.
+
 ### Behoben
 
 - Smart Meter wurde beim GEN24 bei der Einrichtung manchmal nicht erkannt, obwohl das Feld leer blieb
@@ -20,9 +26,15 @@
   Symo): Die Meldung sagt jetzt, dass das nachts üblich ist, und nach drei Fehlversuchen fragt die
   Integration nur noch alle 5 Minuten ab, bis er wieder antwortet. Bisher kamen bei jeder Abfrage neue
   Fehlermeldungen von pymodbus hinzu.
+- Antwortet das Gerät nur nicht (Verbindung, Zeitüberschreitung, Gateway-Fehler 10/11), steht die Meldung
+  „Error fetching …“ von Home Assistant jetzt als Info statt als ERROR im Log, wie es die Home-Assistant-Regel
+  „log-when-unavailable“ verlangt. Antwortet das Gerät mit einem Fehler, bleibt es ein ERROR.
 
 ### Dokumentation und Entwicklung
 
+- Dokumentation: README mit Abschnitt „Vorteile auf einen Blick“; Status und Speichersteuerung auf den Stand
+  der Tests am echten Symo GEN24 8.0 gebracht (bisher hieß es, GEN24, Batterie und Smart Meter seien nur
+  simuliert getestet).
 - Entwicklung: Der Update-Check (`update-check.yml`) läuft jetzt täglich um 01:23 UTC (in Wien 02:23 bzw. 03:23 Uhr) statt wöchentlich am Montag.
 
 ## 0.2.4
