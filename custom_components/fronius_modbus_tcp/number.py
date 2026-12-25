@@ -1,4 +1,4 @@
-"""Number-Plattform: Leistungsbegrenzung und Rückfallzeit (nur mit "Steuerung erlauben")."""
+"""Number-Plattform: Leistungs- und Speichergrenzen, Rückfallzeit (nur mit "Steuerung erlauben")."""
 
 from __future__ import annotations
 
@@ -9,10 +9,11 @@ from homeassistant.components.number import (
     NumberMode,
     RestoreNumber,
 )
-from homeassistant.const import PERCENTAGE, EntityCategory, UnitOfTime
+from homeassistant.const import PERCENTAGE, EntityCategory, UnitOfPower, UnitOfTime
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
+from . import sunspec
 from .const import MAX_REVERT_SECONDS, MIN_REVERT_SECONDS
 from .coordinator import FroniusConfigEntry, FroniusCoordinator
 from .entity import FroniusEntity, async_write, remove_stale_controls
@@ -55,6 +56,24 @@ def _storage_limit(key: str) -> NumberEntityDescription:
 
 BATTERY_CHARGE_LIMIT = _storage_limit("battery_charge_limit")
 BATTERY_DISCHARGE_LIMIT = _storage_limit("battery_discharge_limit")
+
+
+def _storage_power(key: str) -> NumberEntityDescription:
+    return NumberEntityDescription(
+        key=key,
+        translation_key=key,
+        device_class=NumberDeviceClass.POWER,
+        native_step=1,
+        native_unit_of_measurement=UnitOfPower.WATT,
+        mode=NumberMode.BOX,
+    )
+
+
+# dieselben Grenzen in W (umgerechnet über WChaMax)
+BATTERY_CHARGE_LIMIT_POWER = _storage_power("battery_charge_limit_power")
+BATTERY_DISCHARGE_LIMIT_POWER = _storage_power("battery_discharge_limit_power")
+# Leistung für die Zwangsmodi des Speichermodus
+BATTERY_FORCED_POWER = _storage_power("battery_forced_power")
 BATTERY_MIN_RESERVE = NumberEntityDescription(
     key="battery_min_reserve",
     translation_key="battery_min_reserve",
@@ -82,6 +101,9 @@ async def async_setup_entry(
         entities += [
             FroniusStorageLimitNumber(coordinator, BATTERY_CHARGE_LIMIT),
             FroniusStorageLimitNumber(coordinator, BATTERY_DISCHARGE_LIMIT),
+            FroniusStorageLimitPowerNumber(coordinator, BATTERY_CHARGE_LIMIT_POWER),
+            FroniusStorageLimitPowerNumber(coordinator, BATTERY_DISCHARGE_LIMIT_POWER),
+            FroniusForcedPowerNumber(coordinator, BATTERY_FORCED_POWER),
             FroniusMinReserveNumber(coordinator, BATTERY_MIN_RESERVE),
         ]
         if not coordinator.control_allowed:
@@ -127,6 +149,104 @@ class FroniusStorageLimitNumber(_FroniusValueNumber):
             ),
             {key: value},
         )
+
+
+class FroniusStorageLimitPowerNumber(FroniusEntity, NumberEntity):
+    """Lade- bzw. Entladegrenze in W statt in % (Umrechnung über WChaMax).
+
+    Schreibt dieselben Register wie die Prozent-Entität; der Bereich reicht von
+    −WChaMax bis +WChaMax.
+    """
+
+    def __init__(
+        self, coordinator: FroniusCoordinator, description: NumberEntityDescription
+    ) -> None:
+        super().__init__(coordinator, description.key)
+        self.entity_description = description
+        # Wert und Verfügbarkeit hängen an der Prozent-Grenze
+        self._percent_key = description.key.removesuffix("_power")
+        self._data_key = self._percent_key
+
+    @property
+    def available(self) -> bool:
+        return super().available and self.coordinator.battery_max_power is not None
+
+    @property
+    def native_max_value(self) -> float:
+        return self.coordinator.battery_max_power or 0.0
+
+    @property
+    def native_min_value(self) -> float:
+        return -self.native_max_value
+
+    @property
+    def native_value(self) -> float | None:
+        percent = self.coordinator.data.values.get(self._percent_key)
+        max_power = self.coordinator.battery_max_power
+        if percent is None or max_power is None:
+            return None
+        return round(percent * max_power / 100)
+
+    async def async_set_native_value(self, value: float) -> None:
+        coordinator = self.coordinator
+        max_power = coordinator.battery_max_power or 0.0
+        percent = max(-100.0, min(100.0, sunspec.watts_to_percent(value, max_power)))
+        is_charge = self._percent_key == "battery_charge_limit"
+        await async_write(
+            coordinator,
+            coordinator.client.set_storage_limits(
+                coordinator.inverter,
+                charge_limit=percent if is_charge else None,
+                discharge_limit=None if is_charge else percent,
+                revert_seconds=coordinator.revert_seconds,
+            ),
+            {self._percent_key: percent},
+        )
+
+
+class FroniusForcedPowerNumber(FroniusEntity, RestoreNumber):
+    """Leistung für "Zwangsladen" und "Zwangsentladen" im Speichermodus (W).
+
+    Kein Geräteregister: der Wert wird lokal gespeichert. Ist gerade ein
+    Zwangsmodus aktiv, wird die neue Leistung sofort geschrieben.
+    """
+
+    def __init__(
+        self, coordinator: FroniusCoordinator, description: NumberEntityDescription
+    ) -> None:
+        super().__init__(coordinator, description.key)
+        self.entity_description = description
+        self._data_key = "battery_max_power"
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        if (last := await self.async_get_last_number_data()) is not None and (
+            last.native_value is not None
+        ):
+            self.coordinator.battery_forced_power = float(last.native_value)
+
+    @property
+    def available(self) -> bool:
+        return super().available and self.coordinator.battery_max_power is not None
+
+    @property
+    def native_min_value(self) -> float:
+        return 0.0
+
+    @property
+    def native_max_value(self) -> float:
+        return self.coordinator.battery_max_power or 0.0
+
+    @property
+    def native_value(self) -> float | None:
+        return self.coordinator.battery_forced_power_watts
+
+    async def async_set_native_value(self, value: float) -> None:
+        coordinator = self.coordinator
+        coordinator.battery_forced_power = float(value)
+        self.async_write_ha_state()
+        if (mode := coordinator.battery_mode) in sunspec.STORAGE_FORCED_MODES:
+            await async_write(coordinator, coordinator.async_set_battery_mode(mode))
 
 
 class FroniusMinReserveNumber(_FroniusValueNumber):

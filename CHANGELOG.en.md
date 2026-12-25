@@ -2,6 +2,24 @@
 
 # Changelog
 
+## Unreleased
+
+### New
+
+- **Battery mode** select (with "Allow control" and a battery): *Automatic*, *Charge only*,
+  *Discharge only*, *Hold*, *Forced charging* and *Forced discharging* set the charge and discharge limits
+  including their switches accordingly, following the examples in the Fronius manual. The mode shown is
+  detected from the registers; limits set individually to something else appear as *Custom limits*.
+- **Battery forced power** number (W) for the two forced modes; a change takes effect immediately while
+  a forced mode is running.
+- Charge and discharge limits also in watts: **Battery charge limit (power)** and
+  **Battery discharge limit (power)**, converted via the storage rating `WChaMax`.
+
+### Documentation and development
+
+- README: battery mode, status changes in Solar.web and how the minimum reserve wakes a battery from
+  standby (according to the Fronius manual).
+
 ## 0.2.5
 
 Quieter log during the nightly shutdown, more reliable Smart Meter detection on the GEN24 and a new option for

@@ -208,28 +208,46 @@ the display sensors "Battery charge limit", "Battery discharge limit", "Battery 
 
 | Entity | Type | Effect |
 |---|---|---|
+| Battery mode | select | Ready-made settings, see below; sets charge and discharge limits including their switches |
+| Battery forced power | number 0…`WChaMax` W | Power for "Forced charging" and "Forced discharging" (default: half the rating) |
 | Battery charge limit | number −100…100 % | Maximum charge power in % of the storage rating (`WChaMax`) |
+| Battery charge limit (power) | number ±`WChaMax` W | The same charge limit in watts |
 | Battery charge limit active | switch | Apply the charge limit |
 | Battery discharge limit | number −100…100 % | Maximum discharge power in % of `WChaMax` |
+| Battery discharge limit (power) | number ±`WChaMax` W | The same discharge limit in watts |
 | Battery discharge limit active | switch | Apply the discharge limit |
 | Battery minimum reserve | number 0–100 % | State of charge that should not be undercut (stays set permanently) |
 | Battery charging from grid | switch | Allow charging from the grid. Must also be allowed in the Fronius web interface ("battery charging from DNO grid"). |
 
-A limit only applies while its switch is on. Typical settings (from the Fronius manual):
+A limit only applies while its switch is on. The **Battery mode** does the combining for you; each option
+matches an example from the Fronius manual ("Power window specifications"):
 
-| Goal | Setting |
-|---|---|
-| Charge only, do not discharge | discharge limit 0 %, "discharge limit active" on |
-| Discharge only, do not charge | charge limit 0 %, "charge limit active" on |
-| Hold the battery (neither charge nor discharge) | both limits 0 %, both switches on |
-| Force charging with at least 50 % | discharge limit −50 %, "discharge limit active" on |
-| Force discharging with 50 % | charge limit −50 %, discharge limit 50 %, both switches on |
+| Battery mode | Effect | Setting that is written |
+|---|---|---|
+| Automatic | battery follows its own control | both limits 100 %, both switches off |
+| Charge only | do not discharge | discharge limit 0 %, "discharge limit active" on |
+| Discharge only | do not charge | charge limit 0 %, "charge limit active" on |
+| Hold | neither charge nor discharge | both limits 0 %, both switches on |
+| Forced charging | charge with the forced power | charge limit P, discharge limit −P, both switches on |
+| Forced discharging | discharge with the forced power | charge limit −P, discharge limit P, both switches on |
+| Custom limits | display only: the limits were set individually to something else | – |
 
-Negative values therefore force the opposite direction. If both limits are active, the negated charge
+P is the battery forced power in % of `WChaMax`. If it is changed while a forced mode is running, the
+integration writes it immediately. The mode shown is detected from the registers read, also when the
+limits were set individually or by an automation.
+
+Negative values therefore force the opposite direction (discharge limit −50 % means "charge with at least
+50 %"). If both limits are active, the negated charge
 limit must not be greater than the discharge limit; the integration rejects such a window with an error
 message before writing. Charge and discharge limits are written with the fallback time (see below);
 minimum reserve and grid charging stay set permanently. According to Fronius, all settings are
-recommendations: the inverter may deviate from them for safety reasons.
+recommendations: the inverter may deviate from them for safety reasons. In Fronius Solar.web the
+interventions appear as battery status changes, such as "Forced Recharge" or "Energy-saving mode" when
+the minimum reserve is set.
+
+**Waking the battery from standby:** According to the Fronius manual, a battery in standby wakes up when
+the battery minimum reserve is set above the last known state of charge. Afterwards, set the minimum
+reserve back to the desired value – otherwise it stays like that permanently.
 
 **Symo Hybrid (Datamanager):** The device does not support a fallback time for the charge and
 discharge limits (`InOutWRte_RvrtTms` is "Not supported" according to the Fronius register map). An
@@ -240,7 +258,7 @@ On the Datamanager, the charge and discharge limit values show only the limits s
 not system-wide restrictions (Fronius register 217 `F_Storage_Restrictions_View_Mode`, 0 = "local").
 
 **Tested with a real battery** (Symo GEN24 8.0): discharge limit and minimum reserve. Charging from the
-grid and the Symo Hybrid only against simulated devices so far.
+grid, battery mode, limits in watts and the Symo Hybrid only against simulated devices so far.
 
 **Polling interval:** In the same dialog (**Configure**) you can set how often the device is polled:
 5–60 s, default 10 s. Datamanager devices respond slowly; a longer interval reduces their load.
@@ -314,7 +332,7 @@ three templates: bug report, report on a tested device, and feature request.
 | `entity.py` | Base entity with device assignment |
 | `sensor.py` | Sensor definitions |
 | `binary_sensor.py` | Binary sensors (error, warning, settings from model 123) |
-| `number.py`, `switch.py`, `button.py` | Control (only with the "Allow control" option) |
+| `number.py`, `select.py`, `switch.py`, `button.py` | Control (only with the "Allow control" option) |
 | `state_codes.py` | Fronius state codes in plain text (generated with `scripts/generate_state_codes.py`) |
 | `diagnostics.py` | Diagnostics export including raw registers of all SunSpec models |
 | `strings.json`, `translations/` | Texts (EN/DE) |

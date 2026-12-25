@@ -886,6 +886,82 @@ async def test_storage_control_entities(hass: HomeAssistant, gen24, gen24_plain)
     await hass.async_block_till_done()
 
 
+async def test_battery_mode_select(hass: HomeAssistant, gen24) -> None:
+    """Speichermodus setzt fertige Fenster; Zwangsleistung und Grenzen auch in W."""
+    from homeassistant.exceptions import ServiceValidationError
+
+    entry = await _setup(hass, gen24.port, **{CONF_METER_UNIT_ID: 0})
+    await _enable_control(hass, entry)
+    ent_reg = er.async_get(hass)
+    eid = lambda domain, key: ent_reg.async_get_entity_id(domain, DOMAIN, f"33333333_{key}")  # noqa: E731
+    mode = eid("select", "battery_mode")
+    forced = eid("number", "battery_forced_power")
+    charge_w = eid("number", "battery_charge_limit_power")
+    discharge_w = eid("number", "battery_discharge_limit_power")
+    assert hass.states.get(mode).state == "auto"
+    # ohne Vorgabe: halbe Nennleistung (WChaMax 10 000 W im Simulator)
+    assert hass.states.get(forced).state == "5000"
+    assert hass.states.get(charge_w).state == "10000"
+    assert hass.states.get(charge_w).attributes["min"] == -10000
+
+    coordinator = entry.runtime_data
+    start = coordinator.inverter.models[124][0]
+
+    async def call(domain: str, service: str, entity_id: str, **data) -> None:
+        await hass.services.async_call(
+            domain, service, {"entity_id": entity_id, **data}, blocking=True
+        )
+        await hass.async_block_till_done()
+
+    async def regs() -> list[int]:
+        return await coordinator.client.read(1, start, 24)
+
+    def s16(value: int) -> int:
+        return value - 0x10000 if value & 0x8000 else value
+
+    await call("select", "select_option", mode, option="charge_only")
+    r = await regs()
+    assert (r[3], s16(r[10]), s16(r[11])) == (2, 0, 10000)
+    assert hass.states.get(mode).state == "charge_only"
+
+    await call("select", "select_option", mode, option="hold")
+    r = await regs()
+    assert (r[3], s16(r[10]), s16(r[11])) == (3, 0, 0)
+
+    # Zwangsladen mit 2 500 W = 25 % → Ladegrenze 25 %, Entladegrenze −25 %
+    await call("number", "set_value", forced, value=2500)
+    await call("select", "select_option", mode, option="forced_charge")
+    r = await regs()
+    assert (r[3], s16(r[10]), s16(r[11])) == (3, -2500, 2500)
+    assert hass.states.get(mode).state == "forced_charge"
+    assert hass.states.get(discharge_w).state == "-2500"
+
+    # neue Zwangsleistung wirkt im laufenden Zwangsmodus sofort
+    await call("number", "set_value", forced, value=4000)
+    r = await regs()
+    assert (s16(r[10]), s16(r[11])) == (-4000, 4000)
+
+    await call("select", "select_option", mode, option="forced_discharge")
+    r = await regs()
+    assert (r[3], s16(r[10]), s16(r[11])) == (3, 4000, -4000)
+
+    # Grenze in W einstellen → eigene Grenzen
+    await call("number", "set_value", charge_w, value=1500)
+    r = await regs()
+    assert s16(r[11]) == 1500
+    assert hass.states.get(mode).state == "custom"
+    with pytest.raises(ServiceValidationError):
+        await call("select", "select_option", mode, option="custom")
+
+    await call("select", "select_option", mode, option="auto")
+    r = await regs()
+    assert (r[3], s16(r[10]), s16(r[11])) == (0, 10000, 10000)
+    assert hass.states.get(mode).state == "auto"
+
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
+
+
 async def test_scan_interval_option(hass: HomeAssistant, gen24) -> None:
     """Abfrageintervall einstellbar; die Rückfallzeit überdauert mindestens drei Abfragen."""
     from datetime import timedelta

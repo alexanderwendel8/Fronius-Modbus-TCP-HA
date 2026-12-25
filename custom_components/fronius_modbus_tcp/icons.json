@@ -85,6 +85,20 @@
       },
       "battery_min_reserve": {
         "default": "mdi:battery-low"
+      },
+      "battery_charge_limit_power": {
+        "default": "mdi:battery-arrow-up"
+      },
+      "battery_discharge_limit_power": {
+        "default": "mdi:battery-arrow-down"
+      },
+      "battery_forced_power": {
+        "default": "mdi:battery-sync"
+      }
+    },
+    "select": {
+      "battery_mode": {
+        "default": "mdi:home-battery"
       }
     },
     "switch": {

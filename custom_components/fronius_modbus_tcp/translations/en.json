@@ -92,8 +92,31 @@
       "battery_discharge_limit": {
         "name": "Battery discharge limit"
       },
+      "battery_charge_limit_power": {
+        "name": "Battery charge limit (power)"
+      },
+      "battery_discharge_limit_power": {
+        "name": "Battery discharge limit (power)"
+      },
+      "battery_forced_power": {
+        "name": "Battery forced power"
+      },
       "battery_min_reserve": {
         "name": "Battery minimum reserve"
+      }
+    },
+    "select": {
+      "battery_mode": {
+        "name": "Battery mode",
+        "state": {
+          "auto": "Automatic",
+          "charge_only": "Charge only",
+          "discharge_only": "Discharge only",
+          "hold": "Hold (no charging or discharging)",
+          "forced_charge": "Forced charging",
+          "forced_discharge": "Forced discharging",
+          "custom": "Custom limits"
+        }
       }
     },
     "sensor": {
@@ -454,6 +477,9 @@
   "exceptions": {
     "write_failed": {
       "message": "Writing to the inverter failed: {error}. Is \"Inverter control via Modbus\" enabled in the Fronius web interface?"
+    },
+    "battery_mode_custom": {
+      "message": "\"Custom limits\" only shows that the charge and discharge limits were set individually and cannot be selected. Set the limits directly instead."
     }
   }
 }
