@@ -2,6 +2,24 @@
 
 # Changelog
 
+## Unveröffentlicht
+
+### Neu
+
+- Auswahl **Speichermodus** (mit „Steuerung erlauben“ und Speicher): *Automatisch*, *Nur laden*,
+  *Nur entladen*, *Halten*, *Zwangsladen* und *Zwangsentladen* setzen Lade- und Entladegrenze samt
+  Schaltern passend, nach den Beispielen im Fronius-Handbuch. Der angezeigte Modus wird aus den Registern
+  erkannt; einzeln anders gesetzte Grenzen erscheinen als *Eigene Grenzen*.
+- Zahl **Batterie-Zwangsleistung** (W) für die beiden Zwangsmodi; eine Änderung wirkt im laufenden
+  Zwangsmodus sofort.
+- Lade- und Entladegrenze zusätzlich in Watt: **Batterie-Ladegrenze (Leistung)** und
+  **Batterie-Entladegrenze (Leistung)**, umgerechnet über die Speicher-Nennleistung `WChaMax`.
+
+### Dokumentation und Entwicklung
+
+- README: Speichermodus, Statuswechsel in Solar.web und wie die Mindestreserve einen Speicher aus dem
+  Standby weckt (laut Fronius-Handbuch).
+
 ## 0.2.5
 
 Ruhigeres Log bei Nachtabschaltung, zuverlässigere Smart-Meter-Erkennung beim GEN24 und neue Option für schnelles

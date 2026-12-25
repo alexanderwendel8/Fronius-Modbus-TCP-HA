@@ -92,8 +92,31 @@
       "battery_discharge_limit": {
         "name": "Batterie-Entladegrenze"
       },
+      "battery_charge_limit_power": {
+        "name": "Batterie-Ladegrenze (Leistung)"
+      },
+      "battery_discharge_limit_power": {
+        "name": "Batterie-Entladegrenze (Leistung)"
+      },
+      "battery_forced_power": {
+        "name": "Batterie-Zwangsleistung"
+      },
       "battery_min_reserve": {
         "name": "Batterie-Mindestreserve"
+      }
+    },
+    "select": {
+      "battery_mode": {
+        "name": "Speichermodus",
+        "state": {
+          "auto": "Automatisch",
+          "charge_only": "Nur laden",
+          "discharge_only": "Nur entladen",
+          "hold": "Halten (weder laden noch entladen)",
+          "forced_charge": "Zwangsladen",
+          "forced_discharge": "Zwangsentladen",
+          "custom": "Eigene Grenzen"
+        }
       }
     },
     "sensor": {
@@ -454,6 +477,9 @@
   "exceptions": {
     "write_failed": {
       "message": "Schreiben auf den Wechselrichter fehlgeschlagen: {error}. Ist „Wechselrichter-Steuerung über Modbus“ in der Fronius-Weboberfläche aktiviert?"
+    },
+    "battery_mode_custom": {
+      "message": "„Eigene Grenzen“ zeigt nur an, dass Lade- und Entladegrenze einzeln eingestellt wurden, und lässt sich nicht auswählen. Stelle die Grenzen stattdessen direkt ein."
     }
   }
 }

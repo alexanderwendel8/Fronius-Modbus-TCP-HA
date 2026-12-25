@@ -234,22 +234,25 @@ def remove_stale_controls(
 
 async def async_write(
     coordinator: FroniusCoordinator,
-    action: Awaitable[None],
+    action: Awaitable[dict[str, Any] | None],
     written: dict[str, Any] | None = None,
 ) -> None:
     """Schreibvorgang ausführen, Fehler verständlich melden, Werte neu lesen.
 
     `written`: geschriebene Werte, die sofort angezeigt werden – sonst springt
     ein Schalter bis zur nächsten (gebündelten) Abfrage auf den alten Zustand.
+    Gibt die Aktion selbst ein dict zurück, kommt es dazu.
     """
     try:
-        await action
+        result = await action
     except (FroniusModbusError, ValueError) as err:
         raise HomeAssistantError(
             translation_domain=DOMAIN,
             translation_key="write_failed",
             translation_placeholders={"error": str(err)},
         ) from err
+    if result:
+        written = {**(written or {}), **result}
     if written and coordinator.data is not None:
         coordinator.data.values.update(written)
         coordinator.async_update_listeners()

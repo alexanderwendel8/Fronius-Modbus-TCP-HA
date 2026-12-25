@@ -208,28 +208,45 @@ die Anzeige-Sensoren „Batterie-Ladegrenze“, „-Entladegrenze“, „-Mindes
 
 | Entität | Typ | Wirkung |
 |---|---|---|
+| Speichermodus | Auswahl | Fertige Einstellungen, siehe unten; setzt Lade- und Entladegrenze samt Schaltern |
+| Batterie-Zwangsleistung | Zahl 0…`WChaMax` W | Leistung für „Zwangsladen“ und „Zwangsentladen“ (Standard: halbe Nennleistung) |
 | Batterie-Ladegrenze | Zahl −100…100 % | Maximale Ladeleistung in % der Speicher-Nennleistung (`WChaMax`) |
+| Batterie-Ladegrenze (Leistung) | Zahl ±`WChaMax` W | Dieselbe Ladegrenze in Watt |
 | Batterie-Ladegrenze aktiv | Schalter | Ladegrenze anwenden |
 | Batterie-Entladegrenze | Zahl −100…100 % | Maximale Entladeleistung in % von `WChaMax` |
+| Batterie-Entladegrenze (Leistung) | Zahl ±`WChaMax` W | Dieselbe Entladegrenze in Watt |
 | Batterie-Entladegrenze aktiv | Schalter | Entladegrenze anwenden |
 | Batterie-Mindestreserve | Zahl 0–100 % | Ladezustand, der nicht unterschritten werden soll (bleibt dauerhaft gesetzt) |
 | Batterie aus dem Netz laden | Schalter | Laden aus dem Netz erlauben. Muss zusätzlich in der Fronius-Weboberfläche erlaubt sein („Batterieladung aus EVU Netz erlauben“). |
 
-Eine Grenze wirkt nur, solange ihr Schalter eingeschaltet ist. Typische Vorgaben (aus dem Fronius-Handbuch):
+Eine Grenze wirkt nur, solange ihr Schalter eingeschaltet ist. Der **Speichermodus** nimmt das Kombinieren
+ab; jede Auswahl entspricht einem Beispiel aus dem Fronius-Handbuch („Leistungsfenster-Vorgaben“):
 
-| Ziel | Einstellung |
-|---|---|
-| Nur laden, nicht entladen | Entladegrenze 0 %, „Entladegrenze aktiv“ ein |
-| Nur entladen, nicht laden | Ladegrenze 0 %, „Ladegrenze aktiv“ ein |
-| Speicher halten (weder laden noch entladen) | beide Grenzen 0 %, beide Schalter ein |
-| Laden erzwingen mit mindestens 50 % | Entladegrenze −50 %, „Entladegrenze aktiv“ ein |
-| Entladen erzwingen mit 50 % | Ladegrenze −50 %, Entladegrenze 50 %, beide Schalter ein |
+| Speichermodus | Wirkung | Einstellung, die geschrieben wird |
+|---|---|---|
+| Automatisch | Speicher arbeitet nach eigener Regelung | beide Grenzen 100 %, beide Schalter aus |
+| Nur laden | nicht entladen | Entladegrenze 0 %, „Entladegrenze aktiv“ ein |
+| Nur entladen | nicht laden | Ladegrenze 0 %, „Ladegrenze aktiv“ ein |
+| Halten | weder laden noch entladen | beide Grenzen 0 %, beide Schalter ein |
+| Zwangsladen | mit der Zwangsleistung laden | Ladegrenze P, Entladegrenze −P, beide Schalter ein |
+| Zwangsentladen | mit der Zwangsleistung entladen | Ladegrenze −P, Entladegrenze P, beide Schalter ein |
+| Eigene Grenzen | nur Anzeige: Grenzen wurden einzeln anders eingestellt | – |
 
-Negative Werte erzwingen also die Gegenrichtung. Sind beide Grenzen aktiv, darf die negierte Ladegrenze
+P ist die Batterie-Zwangsleistung in % von `WChaMax`. Wird sie in einem laufenden Zwangsmodus geändert,
+schreibt die Integration sie sofort. Der angezeigte Modus wird aus den gelesenen Registern erkannt, auch
+wenn die Grenzen einzeln oder von einer Automation gesetzt wurden.
+
+Negative Werte erzwingen also die Gegenrichtung (Entladegrenze −50 % heißt „mit mindestens 50 % laden“). Sind beide Grenzen aktiv, darf die negierte Ladegrenze
 nicht größer sein als die Entladegrenze; ein solches Fenster lehnt die Integration mit einer Fehlermeldung
 ab, bevor sie schreibt. Lade- und Entladegrenze werden mit der Rückfallzeit geschrieben (siehe unten),
 Mindestreserve und Netzladung bleiben dauerhaft gesetzt. Alle Vorgaben sind laut Fronius Empfehlungen:
-Der Wechselrichter kann aus Sicherheitsgründen davon abweichen.
+Der Wechselrichter kann aus Sicherheitsgründen davon abweichen. In Fronius Solar.web erscheinen die
+Eingriffe als Statuswechsel des Speichers, etwa „Erzwungene Nachladung“ (Forced Recharge) oder
+„Energiesparmodus“ beim Setzen der Mindestreserve.
+
+**Speicher aus dem Standby wecken:** Laut Fronius-Handbuch wacht ein Speicher im Standby auf, wenn die
+Batterie-Mindestreserve über den zuletzt bekannten Ladezustand gesetzt wird. Danach die Mindestreserve
+wieder auf den gewünschten Wert zurückstellen – sie bleibt sonst dauerhaft so stehen.
 
 **Symo Hybrid (Datamanager):** Das Gerät unterstützt keine Rückfallzeit für Lade- und Entladegrenze
 (`InOutWRte_RvrtTms` laut Fronius-Registerkarte „Not supported“). Eine aktive Grenze bleibt dort bestehen,
@@ -240,8 +257,8 @@ Die Anzeige von Lade- und Entladegrenze zeigt beim Datamanager standardmäßig n
 Grenzen, nicht systemweite Vorgaben (Fronius-Register 217 `F_Storage_Restrictions_View_Mode`,
 0 = „local“).
 
-**Am echten Speicher getestet** (Symo GEN24 8.0): Entladegrenze und Mindestreserve. Netzladen und der
-Symo Hybrid bisher nur gegen simulierte Geräte.
+**Am echten Speicher getestet** (Symo GEN24 8.0): Entladegrenze und Mindestreserve. Netzladen,
+Speichermodus, Grenzen in Watt und der Symo Hybrid bisher nur gegen simulierte Geräte.
 
 **Abfrageintervall:** Im selben Dialog („Konfigurieren“) lässt sich einstellen, wie oft das Gerät abgefragt
 wird: 5–60 s, Standard 10 s. Datamanager-Geräte antworten langsam; ein längeres Intervall entlastet sie.
@@ -316,7 +333,7 @@ drei Vorlagen: Fehler, Rückmeldung zu einem getesteten Gerät und Wunsch.
 | `entity.py` | Basisentität mit Gerätezuordnung |
 | `sensor.py` | Sensor-Definitionen |
 | `binary_sensor.py` | Binärsensoren (Fehler, Warnung, Vorgaben aus Modell 123) |
-| `number.py`, `switch.py`, `button.py` | Steuerung (nur mit Option „Steuerung erlauben“) |
+| `number.py`, `select.py`, `switch.py`, `button.py` | Steuerung (nur mit Option „Steuerung erlauben“) |
 | `state_codes.py` | Fronius State Codes im Klartext (erzeugt mit `scripts/generate_state_codes.py`) |
 | `diagnostics.py` | Diagnosedaten-Export inkl. roher Register aller SunSpec-Modelle |
 | `strings.json`, `translations/` | Texte (EN/DE) |

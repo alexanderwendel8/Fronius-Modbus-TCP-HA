@@ -653,3 +653,46 @@ async def test_detect_meter_retries_after_timeout(gen24) -> None:
     with patch.object(FroniusModbusClient, "read_meter_info", illegal_address):
         assert await async_detect_meter("127.0.0.1", gen24.port, [201]) is None
     assert calls == [201]
+
+
+@pytest.mark.parametrize(
+    ("mode", "percent", "window"),
+    [
+        ("auto", 0, (100.0, 100.0, False, False)),
+        ("charge_only", 0, (100.0, 0.0, False, True)),  # Handbuch Beispiel 1
+        ("discharge_only", 0, (0.0, 100.0, True, False)),  # Beispiel 2
+        ("hold", 0, (0.0, 0.0, True, True)),  # Beispiel 3
+        ("forced_charge", 25, (25, -25, True, True)),
+        ("forced_discharge", 50, (-50, 50, True, True)),  # Beispiel 6
+    ],
+)
+def test_storage_mode_roundtrip(mode, percent, window) -> None:
+    """Jeder Modus ergibt ein gültiges Fenster und wird beim Lesen wiedererkannt."""
+    result = sunspec.storage_mode_window(mode, percent)
+    assert result == window
+    charge, discharge, charge_on, discharge_on = result
+    bits = (sunspec.STOR_BIT_CHARGE if charge_on else 0) | (
+        sunspec.STOR_BIT_DISCHARGE if discharge_on else 0
+    )
+    sunspec.check_storage_window(bits, charge, discharge)
+    assert sunspec.detect_storage_mode(charge_on, discharge_on, charge, discharge) == mode
+
+
+def test_storage_mode_detection_edge_cases() -> None:
+    detect = sunspec.detect_storage_mode
+    assert detect(None, False, 100, 100) is None
+    # Zwangsmodus mit 0 W ist "Halten"
+    assert detect(True, True, 0.0, -0.0) == "hold"
+    # Rundung der 2 Nachkommastellen wird toleriert
+    assert detect(True, True, 33.33, -33.34) == "forced_charge"
+    # alles andere: eigene Grenzen
+    assert detect(True, True, 50, 50) == "custom"
+    assert detect(False, True, 100, -50) == "custom"  # Beispiel 7
+    assert detect(True, False, 30, 100) == "custom"
+    with pytest.raises(ValueError):
+        sunspec.storage_mode_window("custom")
+    with pytest.raises(ValueError):
+        sunspec.storage_mode_window("forced_charge", 120)
+    assert sunspec.watts_to_percent(2500, 10000) == 25.0
+    with pytest.raises(ValueError):
+        sunspec.watts_to_percent(100, 0)

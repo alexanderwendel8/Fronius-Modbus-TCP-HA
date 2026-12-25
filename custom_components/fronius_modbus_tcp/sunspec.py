@@ -796,3 +796,101 @@ def check_storage_window(
             "ergeben kein gültiges Leistungsfenster (beide aktiv: "
             "−Ladegrenze darf nicht größer als die Entladegrenze sein)"
         )
+
+
+# --- Speichermodus (Auswahl aus fertigen Leistungsfenstern) -----------------
+#
+# Jeder Modus ist eine feste Kombination aus Ladegrenze (InWRte), Entladegrenze
+# (OutWRte) und StorCtl_Mod, abgeleitet aus den Beispielen "Leistungsfenster-
+# Vorgaben" im Fronius-Modbus-Handbuch (GEN24 und Datamanager). Negative Leistung
+# bedeutet Laden, positive Entladen. "custom" steht für alles, was von Hand
+# anders eingestellt wurde, und lässt sich nicht auswählen.
+
+STORAGE_MODE_AUTO = "auto"
+STORAGE_MODE_CHARGE_ONLY = "charge_only"
+STORAGE_MODE_DISCHARGE_ONLY = "discharge_only"
+STORAGE_MODE_HOLD = "hold"
+STORAGE_MODE_FORCED_CHARGE = "forced_charge"
+STORAGE_MODE_FORCED_DISCHARGE = "forced_discharge"
+STORAGE_MODE_CUSTOM = "custom"
+STORAGE_MODES: tuple[str, ...] = (
+    STORAGE_MODE_AUTO,
+    STORAGE_MODE_CHARGE_ONLY,
+    STORAGE_MODE_DISCHARGE_ONLY,
+    STORAGE_MODE_HOLD,
+    STORAGE_MODE_FORCED_CHARGE,
+    STORAGE_MODE_FORCED_DISCHARGE,
+    STORAGE_MODE_CUSTOM,
+)
+STORAGE_FORCED_MODES = (STORAGE_MODE_FORCED_CHARGE, STORAGE_MODE_FORCED_DISCHARGE)
+# Toleranz beim Wiedererkennen: Prozentwerte haben 2 Nachkommastellen (SF −2)
+_MODE_TOLERANCE = 0.015
+
+
+def storage_mode_window(mode: str, percent: float = 0.0) -> tuple[float, float, bool, bool]:
+    """Ladegrenze, Entladegrenze, Ladegrenze aktiv, Entladegrenze aktiv eines Modus.
+
+    `percent`: Leistung der Zwangsmodi in % von WChaMax (0–100).
+    - auto: keine Grenzen (beide 100 %, inaktiv)
+    - charge_only: Entladegrenze 0 % aktiv → Fenster [−WChaMax, 0] (Beispiel 1)
+    - discharge_only: Ladegrenze 0 % aktiv → Fenster [0, WChaMax] (Beispiel 2)
+    - hold: beide 0 % aktiv → Fenster [0, 0] (Beispiel 3)
+    - forced_charge: Ladegrenze P, Entladegrenze −P → genau P laden (wie Beispiel 5)
+    - forced_discharge: Ladegrenze −P, Entladegrenze P → genau P entladen (Beispiel 6)
+    """
+    if not 0 <= percent <= 100:
+        raise ValueError(f"Leistung {percent:g} % außerhalb 0–100 %")
+    if mode == STORAGE_MODE_AUTO:
+        return 100.0, 100.0, False, False
+    if mode == STORAGE_MODE_CHARGE_ONLY:
+        return 100.0, 0.0, False, True
+    if mode == STORAGE_MODE_DISCHARGE_ONLY:
+        return 0.0, 100.0, True, False
+    if mode == STORAGE_MODE_HOLD:
+        return 0.0, 0.0, True, True
+    if mode == STORAGE_MODE_FORCED_CHARGE:
+        return percent, -percent, True, True
+    if mode == STORAGE_MODE_FORCED_DISCHARGE:
+        return -percent, percent, True, True
+    raise ValueError(f"Speichermodus {mode!r} lässt sich nicht einstellen")
+
+
+def detect_storage_mode(
+    charge_active: bool | None,
+    discharge_active: bool | None,
+    charge_limit: float | None,
+    discharge_limit: float | None,
+) -> str | None:
+    """Speichermodus aus den gelesenen Registern ableiten (None = unbekannt)."""
+    if charge_active is None or discharge_active is None:
+        return None
+    if not charge_active and not discharge_active:
+        return STORAGE_MODE_AUTO
+    if charge_limit is None or discharge_limit is None:
+        return None
+
+    def near(a: float, b: float) -> bool:
+        return abs(a - b) <= _MODE_TOLERANCE
+
+    if charge_active and discharge_active:
+        if near(charge_limit, 0) and near(discharge_limit, 0):
+            return STORAGE_MODE_HOLD
+        if near(charge_limit, -discharge_limit):
+            return (
+                STORAGE_MODE_FORCED_CHARGE
+                if charge_limit > 0
+                else STORAGE_MODE_FORCED_DISCHARGE
+            )
+        return STORAGE_MODE_CUSTOM
+    if discharge_active and near(discharge_limit, 0):
+        return STORAGE_MODE_CHARGE_ONLY
+    if charge_active and near(charge_limit, 0):
+        return STORAGE_MODE_DISCHARGE_ONLY
+    return STORAGE_MODE_CUSTOM
+
+
+def watts_to_percent(watts: float, max_power: float) -> float:
+    """Leistung in W in % von WChaMax umrechnen (auf 2 Nachkommastellen)."""
+    if max_power <= 0:
+        raise ValueError("Speicher-Nennleistung (WChaMax) unbekannt")
+    return round(watts / max_power * 100, 2)

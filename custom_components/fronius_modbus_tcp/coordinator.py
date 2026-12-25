@@ -159,6 +159,8 @@ class FroniusCoordinator(DataUpdateCoordinator[FroniusData]):
         self._store = structure_store(hass, entry.entry_id)
         # Rückfallzeit für Vorgaben; gesetzt/wiederhergestellt von der Number-Entität
         self.revert_seconds = max(DEFAULT_REVERT_SECONDS, self.min_revert_seconds)
+        # Leistung der Zwangsmodi in W; gesetzt/wiederhergestellt von der Number-Entität
+        self.battery_forced_power: float | None = None
 
     @property
     def meter_failed(self) -> set[int]:
@@ -223,6 +225,60 @@ class FroniusCoordinator(DataUpdateCoordinator[FroniusData]):
         ):
             # ohne weitere Angaben schreibt set_storage_limits nur die Rückfallzeit
             await self.client.set_storage_limits(self.inverter, revert_seconds=revert)
+
+    @property
+    def battery_max_power(self) -> float | None:
+        """Speicher-Nennleistung WChaMax in W (Bezug aller Prozentgrenzen)."""
+        value = self.data.values.get("battery_max_power") if self.data else None
+        return float(value) if value else None
+
+    @property
+    def battery_forced_power_watts(self) -> float | None:
+        """Leistung der Zwangsmodi in W; ohne Vorgabe die halbe Nennleistung."""
+        max_power = self.battery_max_power
+        if max_power is None:
+            return self.battery_forced_power
+        if self.battery_forced_power is None:
+            return round(max_power / 2)
+        return min(self.battery_forced_power, max_power)
+
+    @property
+    def battery_mode(self) -> str | None:
+        """Aus den gelesenen Registern erkannter Speichermodus."""
+        values = self.data.values if self.data else {}
+        return sunspec.detect_storage_mode(
+            values.get("battery_charge_limit_active"),
+            values.get("battery_discharge_limit_active"),
+            values.get("battery_charge_limit"),
+            values.get("battery_discharge_limit"),
+        )
+
+    async def async_set_battery_mode(self, mode: str) -> dict[str, Any]:
+        """Speichermodus schreiben; gibt die geschriebenen Werte zurück."""
+        percent = 0.0
+        if mode in sunspec.STORAGE_FORCED_MODES:
+            max_power = self.battery_max_power
+            watts = self.battery_forced_power_watts
+            if max_power is None or watts is None:
+                raise ValueError("Speicher-Nennleistung (WChaMax) unbekannt")
+            percent = min(100.0, sunspec.watts_to_percent(watts, max_power))
+        charge, discharge, charge_on, discharge_on = sunspec.storage_mode_window(
+            mode, percent
+        )
+        await self.client.set_storage_limits(
+            self.inverter,
+            charge_limit=charge,
+            discharge_limit=discharge,
+            charge_active=charge_on,
+            discharge_active=discharge_on,
+            revert_seconds=self.revert_seconds,
+        )
+        return {
+            "battery_charge_limit": charge,
+            "battery_discharge_limit": discharge,
+            "battery_charge_limit_active": charge_on,
+            "battery_discharge_limit_active": discharge_on,
+        }
 
     async def _async_setup(self) -> None:
         """Einmalig beim ersten Refresh: Gerätestruktur erkennen."""
