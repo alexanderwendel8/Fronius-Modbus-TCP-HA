@@ -2,7 +2,12 @@
 
 # Changelog
 
-## Unreleased
+## 0.2.5
+
+Quieter log during the nightly shutdown, more reliable Smart Meter detection on the GEN24 and a new option for
+reading the grid power quickly. Checked via the pre-releases 0.2.5b1–b2: meter detection on the real system, fast
+reading and the slower polling of the switched-off Symo on the test system. The info level at a start without the
+device is checked by automated tests only.
 
 ### New
 
@@ -29,7 +34,6 @@
 - If the device merely does not respond (connection, timeout, gateway error 10/11), Home Assistant's
   "Error fetching …" message is now logged as info instead of ERROR, as the Home Assistant rule
   "log-when-unavailable" requires. If the device answers with an error, it stays an ERROR.
-
 - If the inverter does not respond when Home Assistant starts, "Start mit der zuletzt erkannten
   Gerätestruktur" (start with the most recently detected device structure) is now also logged as info
   instead of a warning (error responses from the device remain a warning).
