@@ -253,6 +253,12 @@ Datamanager abgeschaltet ist –, wird der Eintrag trotzdem eingerichtet. Die En
 „nicht verfügbar“ und liefern wieder Werte, sobald das Gerät antwortet; dabei lädt der Eintrag einmal neu
 und erkennt die Struktur frisch. Nur bei der allerersten Einrichtung muss das Gerät erreichbar sein.
 
+Hört der Wechselrichter im Betrieb auf zu antworten (bei Datamanager-Geräten jeden Abend), steht einmal
+„Wechselrichter antwortet nicht (bei Datamanager-Geräten nachts üblich)“ im Log. Nach drei Fehlversuchen
+fragt die Integration nur noch alle 5 Minuten ab, bis er wieder antwortet; danach gilt wieder das
+eingestellte Abfrageintervall. Das spart Fehlermeldungen von pymodbus im Log und Last auf dem Datamanager.
+Morgens kann es daher bis zu 5 Minuten dauern, bis wieder Werte kommen.
+
 ## Diagnose und Fehlermeldungen
 
 Unter *Settings → Devices & services → Fronius Modbus TCP* lässt sich über das Drei-Punkte-Menü des Eintrags

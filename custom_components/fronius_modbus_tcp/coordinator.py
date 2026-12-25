@@ -36,6 +36,8 @@ from .const import (
     METER_UNIT_ID_DATAMANAGER,
     METER_UNIT_ID_GEN24,
     MIN_REVERT_SECONDS,
+    OFFLINE_FAILURE_THRESHOLD,
+    OFFLINE_SCAN_INTERVAL,
     REVERT_INTERVAL_FACTOR,
 )
 
@@ -105,6 +107,8 @@ class FroniusCoordinator(DataUpdateCoordinator[FroniusData]):
         # Gerät beim Start nicht erreichbar (z. B. nachts) → mit der zuletzt
         # erkannten Struktur gestartet; nach der ersten Antwort wird neu geladen
         self.started_from_cache = False
+        # Aufeinanderfolgende Fehlversuche beim Lesen des Wechselrichters
+        self._inverter_failures = 0
         self._store = structure_store(hass, entry.entry_id)
         # Rückfallzeit für Vorgaben; gesetzt/wiederhergestellt von der Number-Entität
         self.revert_seconds = max(DEFAULT_REVERT_SECONDS, self.min_revert_seconds)
@@ -342,7 +346,27 @@ class FroniusCoordinator(DataUpdateCoordinator[FroniusData]):
         try:
             data.values.update(await self.client.read_inverter_data(self.inverter))
         except FroniusModbusError as err:
-            raise UpdateFailed(f"Fehler beim Lesen des Wechselrichters: {err}") from err
+            self._inverter_failures += 1
+            if self._inverter_failures == OFFLINE_FAILURE_THRESHOLD:
+                # Home Assistant meldet nur den ersten Fehler; die Umstellung
+                # auf seltenere Abfragen genügt als Info
+                self.update_interval = OFFLINE_SCAN_INTERVAL
+                _LOGGER.info(
+                    "Wechselrichter antwortet weiterhin nicht; Abfrage nur noch alle "
+                    "%s Minuten, bis er wieder antwortet",
+                    int(OFFLINE_SCAN_INTERVAL.total_seconds() // 60),
+                )
+            raise UpdateFailed(
+                "Wechselrichter antwortet nicht (bei Datamanager-Geräten nachts "
+                f"üblich): {err}"
+            ) from err
+        if self._inverter_failures >= OFFLINE_FAILURE_THRESHOLD:
+            self.update_interval = timedelta(seconds=self.scan_interval_seconds)
+            _LOGGER.info(
+                "Wechselrichter antwortet wieder; Abfrage wieder alle %s Sekunden",
+                self.scan_interval_seconds,
+            )
+        self._inverter_failures = 0
 
         for unit, meter in self.meters.items():
             prefix = self.meter_key_prefix(meter)

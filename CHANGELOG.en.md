@@ -14,6 +14,13 @@
   0 in the field ("no Smart Meter") there is no search, as before; both cases are now stored separately.
   Applies to new setups and after **Reconfigure**.
 
+### Improved
+
+- Fewer error messages in the log when the inverter switches off in the evening (Datamanager devices such
+  as the Symo): the message now says that this is usual at night, and after three failed attempts the
+  integration polls only every 5 minutes until it responds again. Previously every poll added new
+  pymodbus error messages.
+
 ### Documentation and development
 
 - Development: The update check (`update-check.yml`) now runs daily at 01:23 UTC (02:23 or 03:23 in Vienna) instead of weekly on Monday.

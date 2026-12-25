@@ -253,6 +253,13 @@ behind the Datamanager is switched off – the entry is set up anyway. The entit
 "unavailable" and deliver values again as soon as the device responds; the entry then reloads once
 and detects the structure afresh. Only for the very first setup does the device have to be reachable.
 
+If the inverter stops responding during operation (every evening for Datamanager devices), the log shows
+"Wechselrichter antwortet nicht (bei Datamanager-Geräten nachts üblich)" ("inverter not responding, usual
+at night for Datamanager devices") once. After three failed attempts the integration polls only every
+5 minutes until it responds again; then the configured scan interval applies again. This saves pymodbus
+error messages in the log and load on the Datamanager. In the morning it can therefore take up to
+5 minutes until values arrive again.
+
 ## Diagnostics and bug reports
 
 Under *Settings → Devices & services → Fronius Modbus TCP*, the three-dot menu of the entry offers

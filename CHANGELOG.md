@@ -14,6 +14,13 @@
   Feld („kein Smart Meter“) wird wie bisher nicht gesucht; beides wird jetzt getrennt gespeichert. Gilt für
   neue Einrichtungen und nach **Reconfigure**.
 
+### Verbessert
+
+- Weniger Fehlermeldungen im Log, wenn der Wechselrichter abends abschaltet (Datamanager-Geräte wie der
+  Symo): Die Meldung sagt jetzt, dass das nachts üblich ist, und nach drei Fehlversuchen fragt die
+  Integration nur noch alle 5 Minuten ab, bis er wieder antwortet. Bisher kamen bei jeder Abfrage neue
+  Fehlermeldungen von pymodbus hinzu.
+
 ### Dokumentation und Entwicklung
 
 - Entwicklung: Der Update-Check (`update-check.yml`) läuft jetzt täglich um 01:23 UTC (in Wien 02:23 bzw. 03:23 Uhr) statt wöchentlich am Montag.
