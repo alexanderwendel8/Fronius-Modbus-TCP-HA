@@ -2,7 +2,12 @@
 
 # Changelog
 
-## Unveröffentlicht
+## 0.2.5
+
+Ruhigeres Log bei Nachtabschaltung, zuverlässigere Smart-Meter-Erkennung beim GEN24 und neue Option für schnelles
+Lesen der Netzleistung. Geprüft über die Vorabversionen 0.2.5b1–b2: am echten System die Zählererkennung, am
+Testsystem das schnelle Lesen und das seltenere Abfragen des abgeschalteten Symo. Die Info-Stufe beim Start ohne
+Gerät ist nur mit automatisierten Tests geprüft.
 
 ### Neu
 
@@ -29,7 +34,6 @@
 - Antwortet das Gerät nur nicht (Verbindung, Zeitüberschreitung, Gateway-Fehler 10/11), steht die Meldung
   „Error fetching …“ von Home Assistant jetzt als Info statt als ERROR im Log, wie es die Home-Assistant-Regel
   „log-when-unavailable“ verlangt. Antwortet das Gerät mit einem Fehler, bleibt es ein ERROR.
-
 - Antwortet der Wechselrichter beim Start von Home Assistant nicht, steht „Start mit der zuletzt erkannten
   Gerätestruktur“ jetzt ebenfalls als Info statt als Warnung im Log (Fehlerantworten des Geräts bleiben eine
   Warnung).
