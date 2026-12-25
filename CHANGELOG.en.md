@@ -30,6 +30,10 @@
   "Error fetching …" message is now logged as info instead of ERROR, as the Home Assistant rule
   "log-when-unavailable" requires. If the device answers with an error, it stays an ERROR.
 
+- If the inverter does not respond when Home Assistant starts, "Start mit der zuletzt erkannten
+  Gerätestruktur" (start with the most recently detected device structure) is now also logged as info
+  instead of a warning (error responses from the device remain a warning).
+
 ### Documentation and development
 
 - Documentation: README with a section "Advantages at a glance"; status and storage control brought up to

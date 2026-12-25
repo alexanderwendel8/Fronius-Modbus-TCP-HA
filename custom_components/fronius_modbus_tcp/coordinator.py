@@ -241,7 +241,10 @@ class FroniusCoordinator(DataUpdateCoordinator[FroniusData]):
             # zuletzt erkannten Struktur starten, damit die Entitäten vorhanden sind
             self.inverter = InverterInfo(**_restore_models(cached["inverter"]))
             self.started_from_cache = True
-            _LOGGER.warning(
+            # Gerät antwortet nur nicht (nachts üblich) → INFO wie beim Ausfall im
+            # Betrieb (Regel log-when-unavailable); eine Fehlerantwort bleibt WARNING
+            _LOGGER.log(
+                logging.INFO if _is_unreachable(err) else logging.WARNING,
                 "Wechselrichter antwortet nicht (%s); Start mit der zuletzt erkannten "
                 "Gerätestruktur. Die Entitäten bleiben bis zur ersten Antwort "
                 "nicht verfügbar",
