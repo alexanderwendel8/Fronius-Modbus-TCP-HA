@@ -1073,7 +1073,10 @@ async def test_start_while_inverter_unreachable(
     assert entry.state is ConfigEntryState.LOADED
     coordinator = entry.runtime_data
     assert coordinator.started_from_cache
-    assert "Start mit der zuletzt erkannten Gerätestruktur" in caplog.text
+    (start,) = [
+        r for r in caplog.records if "Start mit der zuletzt erkannten" in r.getMessage()
+    ]
+    assert start.levelname == "INFO"  # Gerät antwortet nur nicht
     assert coordinator.inverter.models[113] == tuple(stored["inverter"]["models"]["113"])
     assert coordinator.meter is not None and coordinator.meter.serial_number == "M0000001"
     # Entitäten sind da, aber nicht verfügbar; es kommen keine neuen hinzu

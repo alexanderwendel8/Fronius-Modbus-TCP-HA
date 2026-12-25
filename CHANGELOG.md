@@ -30,6 +30,10 @@
   „Error fetching …“ von Home Assistant jetzt als Info statt als ERROR im Log, wie es die Home-Assistant-Regel
   „log-when-unavailable“ verlangt. Antwortet das Gerät mit einem Fehler, bleibt es ein ERROR.
 
+- Antwortet der Wechselrichter beim Start von Home Assistant nicht, steht „Start mit der zuletzt erkannten
+  Gerätestruktur“ jetzt ebenfalls als Info statt als Warnung im Log (Fehlerantworten des Geräts bleiben eine
+  Warnung).
+
 ### Dokumentation und Entwicklung
 
 - Dokumentation: README mit Abschnitt „Vorteile auf einen Blick“; Status und Speichersteuerung auf den Stand
