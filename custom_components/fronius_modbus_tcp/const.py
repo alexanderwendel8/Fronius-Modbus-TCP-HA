@@ -28,9 +28,19 @@ DEFAULT_SCAN_INTERVAL_SECONDS: Final = 10
 MIN_SCAN_INTERVAL_SECONDS: Final = 5
 MAX_SCAN_INTERVAL_SECONDS: Final = 60
 DEFAULT_SCAN_INTERVAL: Final = timedelta(seconds=DEFAULT_SCAN_INTERVAL_SECONDS)
+# Option: Netzleistung des Smart Meters zusätzlich in kurzem Abstand lesen
+# (Sekunden, 0 = aus), z. B. für eine Batteriesteuerung nach Einspeisung/Bezug
+CONF_METER_POWER_INTERVAL: Final = "meter_power_interval"
+DEFAULT_METER_POWER_INTERVAL_SECONDS: Final = 0
+MAX_METER_POWER_INTERVAL_SECONDS: Final = 60
 # Die Rückfallzeit muss mehrere Abfragen überdauern, sonst endet eine Vorgabe
 # zwischen zwei Abfragen: Mindestwert = Faktor × Abfrageintervall
 REVERT_INTERVAL_FACTOR: Final = 3
+# Wechselrichter antwortet mehrmals hintereinander nicht (Datamanager-Geräte
+# schalten nachts ab): seltener abfragen, bis er wieder antwortet. Das spart
+# Fehlermeldungen von pymodbus im Log und Last auf dem Datamanager.
+OFFLINE_FAILURE_THRESHOLD: Final = 3
+OFFLINE_SCAN_INTERVAL: Final = timedelta(minutes=5)
 
 # Fronius: GEN24 ≥ 1 s, Datamanager ≥ 10 s (Antwort läuft über Solar Net)
 DEFAULT_TIMEOUT: Final = 10

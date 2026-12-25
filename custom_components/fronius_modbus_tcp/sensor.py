@@ -27,7 +27,11 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import sunspec
 from .api import MeterInfo
-from .coordinator import FroniusConfigEntry, FroniusCoordinator
+from .coordinator import (
+    FroniusConfigEntry,
+    FroniusCoordinator,
+    FroniusMeterPowerCoordinator,
+)
 from .entity import FroniusEntity, drop_unsupported, remove_replaced
 
 PARALLEL_UPDATES = 0
@@ -469,6 +473,22 @@ class FroniusSensor(FroniusEntity, SensorEntity):
         if placeholders:
             self._attr_translation_placeholders = placeholders
 
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        if fast := self._fast_coordinator:
+            # Zusätzlich bei jedem schnellen Lesen aktualisieren
+            self.async_on_remove(fast.async_add_listener(self.async_write_ha_state))
+
+    @property
+    def _fast_coordinator(self) -> FroniusMeterPowerCoordinator | None:
+        """Schnelles Lesen der Netzleistung – nur für deren Entität am Hauptzähler."""
+        if self._data_key != "meter_power":
+            return None
+        return self.coordinator.meter_power_coordinator
+
     @property
     def native_value(self) -> float | int | str | None:
+        fast = self._fast_coordinator
+        if fast is not None and fast.last_update_success and fast.data is not None:
+            return fast.data
         return self.coordinator.data.values.get(self._data_key)

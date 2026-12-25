@@ -524,6 +524,22 @@ def parse_meter_float(regs: list[int]) -> dict[str, Any]:
     }
 
 
+# Gesamtleistung allein (schnelles Lesen): Lage im Modellrumpf
+METER_POWER_FLOAT_OFFSET = 26  # W, float32
+METER_POWER_INT_SF_OFFSET = 16  # W, danach W_A, W_B, W_C, W_SF
+METER_POWER_INT_SF_COUNT = 5
+
+
+def parse_meter_power_float(regs: list[int]) -> float | None:
+    """Gesamtleistung aus den 2 Registern ab METER_POWER_FLOAT_OFFSET."""
+    return _float_reader(regs)(0, 1)
+
+
+def parse_meter_power_int_sf(regs: list[int]) -> float | None:
+    """Gesamtleistung aus den 5 Registern ab METER_POWER_INT_SF_OFFSET (W … W_SF)."""
+    return scale(to_int16(regs[0]), to_int16(regs[4]), 3)
+
+
 def parse_meter_int_sf(regs: list[int]) -> dict[str, Any]:
     a_sf = to_int16(regs[4])
     v_sf = to_int16(regs[13])

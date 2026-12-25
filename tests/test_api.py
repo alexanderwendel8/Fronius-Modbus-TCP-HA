@@ -187,6 +187,18 @@ async def test_detect_meter(gen24, datamanager) -> None:
     assert await async_detect_meter("127.0.0.1", gen24.port, [201]) is None
 
 
+async def test_read_meter_power(gen24, datamanager) -> None:
+    """Nur die Gesamtleistung lesen: float (GEN24) und int+SF (Datamanager)."""
+    for server, unit, expected in ((gen24, 200, -1500.0), (datamanager, 240, 1500.0)):
+        client = FroniusModbusClient("127.0.0.1", server.port)
+        try:
+            meter = await client.read_meter_info(unit)
+            assert await client.read_meter_power(meter) == expected
+            assert (await client.read_meter_data(meter))["meter_power"] == expected
+        finally:
+            await client.close()
+
+
 def test_state_code_text() -> None:
     from custom_components.fronius_modbus_tcp import state_codes
 

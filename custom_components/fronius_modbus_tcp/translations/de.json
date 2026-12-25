@@ -440,11 +440,13 @@
         "description": "Schreibende Entitäten verändern das Verhalten des Wechselrichters. In der Fronius-Weboberfläche muss „Wechselrichter-Steuerung über Modbus“ aktiviert sein; Vorgaben des Netzbetreibers (Steuerungs-Prioritäten) haben Vorrang.",
         "data": {
           "allow_control": "Steuerung erlauben",
-          "scan_interval": "Abfrageintervall"
+          "scan_interval": "Abfrageintervall",
+          "meter_power_interval": "Netzleistung schnell lesen"
         },
         "data_description": {
           "allow_control": "Legt Entitäten für Leistungsbegrenzung, Einspeisung (Standby), Rückfallzeit, Speichersteuerung (Lade-/Entladegrenze, Mindestreserve, Netzladung – nur Geräte mit Speicher) und – bei Datamanager-Geräten – Ereignisse zurücksetzen an.",
-          "scan_interval": "Wie oft das Gerät abgefragt wird (5–60 s, Standard 10 s). Datamanager-Geräte antworten langsam; ein längeres Intervall entlastet sie. Die Rückfallzeit beträgt mindestens das Dreifache dieses Intervalls."
+          "scan_interval": "Wie oft das Gerät abgefragt wird (5–60 s, Standard 10 s). Datamanager-Geräte antworten langsam; ein längeres Intervall entlastet sie. Die Rückfallzeit beträgt mindestens das Dreifache dieses Intervalls.",
+          "meter_power_interval": "Liest zusätzlich nur die Netzleistung des Smart Meters alle N Sekunden (1–60 s, 0 = aus, Standard aus), z. B. für eine Batteriesteuerung, die Einspeisung und Bezug folgt. Gedacht für GEN24/Tauro/Verto; Datamanager-Geräte antworten langsam. Setzt aus, solange das Gerät nicht antwortet."
         }
       }
     }

@@ -47,16 +47,19 @@ from .client_pool import async_acquire_client, async_release_client
 from .const import (
     CONF_ALLOW_CONTROL,
     CONF_EXTRA_METER_UNIT_IDS,
+    CONF_METER_POWER_INTERVAL,
     CONF_METER_SEARCH,
     CONF_METER_UNIT_ID,
     CONF_SCAN_INTERVAL,
     CONF_SITE_REGISTERS,
     CONF_UNIT_ID,
+    DEFAULT_METER_POWER_INTERVAL_SECONDS,
     DEFAULT_PORT,
     DEFAULT_SCAN_INTERVAL_SECONDS,
     DEFAULT_UNIT_ID,
     DOMAIN,
     MANUFACTURER,
+    MAX_METER_POWER_INTERVAL_SECONDS,
     MAX_SCAN_INTERVAL_SECONDS,
     METER_SEARCH_INTERVAL,
     METER_UNIT_ID_CANDIDATES,
@@ -370,6 +373,11 @@ class FroniusOptionsFlow(OptionsFlowWithReload):
     ) -> ConfigFlowResult:
         if user_input is not None:
             user_input[CONF_SCAN_INTERVAL] = int(user_input[CONF_SCAN_INTERVAL])
+            user_input[CONF_METER_POWER_INTERVAL] = int(
+                user_input.get(
+                    CONF_METER_POWER_INTERVAL, DEFAULT_METER_POWER_INTERVAL_SECONDS
+                )
+            )
             return self.async_create_entry(data=user_input)
         options = self.config_entry.options
         return self.async_show_form(
@@ -389,6 +397,21 @@ class FroniusOptionsFlow(OptionsFlowWithReload):
                         NumberSelectorConfig(
                             min=MIN_SCAN_INTERVAL_SECONDS,
                             max=MAX_SCAN_INTERVAL_SECONDS,
+                            step=1,
+                            unit_of_measurement=UnitOfTime.SECONDS,
+                            mode=NumberSelectorMode.BOX,
+                        )
+                    ),
+                    vol.Optional(
+                        CONF_METER_POWER_INTERVAL,
+                        default=options.get(
+                            CONF_METER_POWER_INTERVAL,
+                            DEFAULT_METER_POWER_INTERVAL_SECONDS,
+                        ),
+                    ): NumberSelector(
+                        NumberSelectorConfig(
+                            min=0,
+                            max=MAX_METER_POWER_INTERVAL_SECONDS,
                             step=1,
                             unit_of_measurement=UnitOfTime.SECONDS,
                             mode=NumberSelectorMode.BOX,

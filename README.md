@@ -7,9 +7,32 @@ und ohne Solar.web. Unterstützt werden GEN24/Tauro/Verto sowie ältere Geräte 
 (Symo, Primo, Galvo, Eco, Symo Hybrid …), jeweils mit PV-Strings, Batterie und Fronius Smart Meter.
 Optional lassen sich Leistungsbegrenzung und Einspeisung aus Home Assistant steuern.
 
-> **Status:** Version 0.2 – im Einsatz an einem echten Symo 3.0-3-M am Datamanager 2.0
-> (siehe [Getestete Geräte](#getestete-geräte)); GEN24, Batterie und Smart Meter bisher nur gegen
-> simulierte Geräte. Rückmeldungen zu weiteren Geräten sind willkommen.
+> **Status:** Version 0.2 – im Dauerbetrieb an zwei echten Geräten (siehe [Getestete Geräte](#getestete-geräte)):
+> einem Symo 3.0-3-M am Datamanager 2.0 und einem Symo GEN24 8.0 mit Batterie und Smart Meter TS 65A-3,
+> jeweils mit Messwerten und Steuerung. Nur gegen simulierte Geräte getestet sind bisher der Symo Hybrid
+> und das Netzladen. Rückmeldungen zu weiteren Geräten sind willkommen.
+
+## Vorteile auf einen Blick
+
+- **Float und int+SF ohne Umstellen:** Beide SunSpec-Einstellungen werden vollständig gelesen, auch beim
+  Smart Meter. Am Wechselrichter muss dafür nichts umgestellt werden.
+- **Datamanager-Geräte gründlich unterstützt:** Statuscode und Fehlerklassen im Klartext, SunSpec-Ereignisse,
+  Anlagenwerte und der genaue 64-Bit-Energiezähler. Die Unterschiede der Gerätegenerationen (z. B. die
+  Bedeutung von `EvtVnd` und `StVnd`) sind berücksichtigt.
+- **Sichere Steuerung:** Jede Vorgabe wird mit einer Rückfallzeit geschrieben. Fällt Home Assistant aus,
+  kehrt der Wechselrichter von selbst in den Normalbetrieb zurück; eine Drosselung, ein Standby oder eine
+  Entladegrenze bleibt nicht hängen.
+- **Ruhig bei Nachtabschaltung:** Antwortet das Gerät nicht, steht das einmal als Info im Log und die
+  Rückkehr ebenso, wie es die Home-Assistant-Regel [log-when-unavailable](https://developers.home-assistant.io/docs/core/integration-quality-scale/rules/log-when-unavailable/) verlangt. Bis zur Rückkehr
+  wird nur alle 5 Minuten abgefragt.
+- **Start ohne Gerät:** Ist der Wechselrichter beim Start von Home Assistant nicht erreichbar, startet der
+  Eintrag mit der zuletzt erkannten Gerätestruktur.
+- **Netzleistung im Sekundentakt (optional):** z. B. für eine Batteriesteuerung, die Einspeisung und Bezug
+  folgt.
+- **Schlank:** nur Modbus TCP über `pymodbus` – keine Cloud, keine Web-API, keine Anmeldedaten, keine
+  weitere Integration als Voraussetzung; läuft ab Home Assistant 2026.2.
+- **Nachvollziehbar:** Doku auf Deutsch und Englisch, die Fronius-Registerkarten und -Handbücher liegen im
+  Repository.
 
 ## Funktionen
 
@@ -217,11 +240,19 @@ Die Anzeige von Lade- und Entladegrenze zeigt beim Datamanager standardmäßig n
 Grenzen, nicht systemweite Vorgaben (Fronius-Register 217 `F_Storage_Restrictions_View_Mode`,
 0 = „local“).
 
-**Nicht an einem echten Speicher getestet** – bisher nur gegen simulierte Geräte.
+**Am echten Speicher getestet** (Symo GEN24 8.0): Entladegrenze und Mindestreserve. Netzladen und der
+Symo Hybrid bisher nur gegen simulierte Geräte.
 
 **Abfrageintervall:** Im selben Dialog („Konfigurieren“) lässt sich einstellen, wie oft das Gerät abgefragt
 wird: 5–60 s, Standard 10 s. Datamanager-Geräte antworten langsam; ein längeres Intervall entlastet sie.
 Die Rückfallzeit beträgt immer mindestens das Dreifache des Abfrageintervalls.
+
+**Netzleistung schnell lesen:** Ebenfalls im Dialog „Konfigurieren“: Ist hier ein Wert von 1–60 s
+eingetragen (Standard 0 = aus), liest die Integration zusätzlich nur die Netzleistung des Smart Meters in
+diesem Abstand, z. B. für eine Batteriesteuerung, die Einspeisung und Bezug folgt. Die Entität *Leistung*
+des Zählers zeigt dann den schnell gelesenen Wert, alle anderen Werte kommen wie bisher im
+Abfrageintervall. Gedacht für GEN24/Tauro/Verto; Datamanager-Geräte antworten langsam. Solange das Gerät
+oder der Zähler in der normalen Abfrage nicht antwortet, setzt das schnelle Lesen aus.
 
 **Rückfallzeit:** Jede Vorgabe wird mit einer Rückfallzeit geschrieben. Da jede Modbus-Abfrage den Timer
 im Wechselrichter neu startet, bleibt eine Vorgabe aktiv, solange Home Assistant läuft. Fällt Home Assistant
@@ -252,6 +283,14 @@ Antwortet der Wechselrichter beim Start von Home Assistant nicht – etwa nachts
 Datamanager abgeschaltet ist –, wird der Eintrag trotzdem eingerichtet. Die Entitäten sind dann
 „nicht verfügbar“ und liefern wieder Werte, sobald das Gerät antwortet; dabei lädt der Eintrag einmal neu
 und erkennt die Struktur frisch. Nur bei der allerersten Einrichtung muss das Gerät erreichbar sein.
+
+Hört der Wechselrichter im Betrieb auf zu antworten (bei Datamanager-Geräten jeden Abend), steht einmal
+„Wechselrichter antwortet nicht (bei Datamanager-Geräten nachts üblich)“ als Info im Log, die Rückkehr
+ebenso – wie es die Regel [log-when-unavailable](https://developers.home-assistant.io/docs/core/integration-quality-scale/rules/log-when-unavailable/) von Home Assistant verlangt. Antwortet das Gerät
+dagegen mit einem Fehler, bleibt es ein ERROR. Nach drei Fehlversuchen
+fragt die Integration nur noch alle 5 Minuten ab, bis er wieder antwortet; danach gilt wieder das
+eingestellte Abfrageintervall. Das spart Fehlermeldungen von pymodbus im Log und Last auf dem Datamanager.
+Morgens kann es daher bis zu 5 Minuten dauern, bis wieder Werte kommen.
 
 ## Diagnose und Fehlermeldungen
 
