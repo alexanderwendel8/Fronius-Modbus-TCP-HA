@@ -547,8 +547,14 @@ class FroniusModbusClient:
         charge_active: bool | None = None,
         discharge_active: bool | None = None,
         revert_seconds: int,
+        refresh: bool = False,
     ) -> None:
         """Leistungsfenster des Speichers ändern; None = unverändert lassen.
+
+        `refresh`: Grenzen und StorCtl_Mod auch unverändert neu schreiben. Am
+        GEN24 verlängern Lesezugriffe die Rückfallzeit des Speichers nicht
+        (am echten Gerät beobachtet); eine aktive Vorgabe wird daher regelmäßig
+        erneut geschrieben.
 
         Grenzen in % von WChaMax (InWRte / OutWRte, −100…100), aktiv über die
         Bits in StorCtl_Mod. Aktueller Stand und Skalierungsfaktor werden unter
@@ -595,7 +601,7 @@ class FroniusModbusClient:
                 await self._write_unlocked(
                     unit, start + sunspec.STOR_RVRTTMS, [revert_seconds]
                 )
-            if charge_limit is not None or discharge_limit is not None:
+            if refresh or charge_limit is not None or discharge_limit is not None:
                 # OutWRte und InWRte liegen hintereinander → ein Schreibbefehl
                 values = [
                     regs[sunspec.STOR_OUTWRTE]
@@ -614,7 +620,7 @@ class FroniusModbusClient:
                 await self._write_unlocked(
                     unit, start + sunspec.STOR_OUTWRTE, values
                 )
-            if new_mode != mode:
+            if refresh or new_mode != mode:
                 await self._write_unlocked(
                     unit, start + sunspec.STOR_CTL_MOD, [new_mode]
                 )

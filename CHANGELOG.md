@@ -15,6 +15,12 @@
 - Lade- und Entladegrenze zusätzlich in Watt: **Batterie-Ladegrenze (Leistung)** und
   **Batterie-Entladegrenze (Leistung)**, umgerechnet über die Speicher-Nennleistung `WChaMax`.
 
+### Behoben
+
+- Lade- und Entladegrenze des Speichers endeten am GEN24 nach der Rückfallzeit (Standard 5 Minuten),
+  obwohl Home Assistant lief: Lesezugriffe verlängern den Timer dort nicht, anders als im Handbuch
+  beschrieben. Aktive Vorgaben werden jetzt nach der halben Rückfallzeit erneut geschrieben.
+
 ### Dokumentation und Entwicklung
 
 - README: Speichermodus, Statuswechsel in Solar.web und wie die Mindestreserve einen Speicher aus dem

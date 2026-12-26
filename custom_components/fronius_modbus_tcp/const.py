@@ -63,9 +63,10 @@ METER_RETRY_INTERVAL: Final = timedelta(minutes=5)
 METER_SEARCH_INTERVAL: Final = timedelta(minutes=15)
 
 # Rückfallzeit (RvrtTms) für Vorgaben: Fällt Home Assistant aus, kehrt der
-# Wechselrichter danach von selbst in den Normalbetrieb zurück. Jede Modbus-
-# Nachricht startet den Timer neu, solange die Integration läuft bleibt die
-# Vorgabe also aktiv (Handbuch "Zeitverhalten der unterstützten Betriebsarten").
+# Wechselrichter danach von selbst in den Normalbetrieb zurück. Laut Handbuch
+# ("Zeitverhalten der unterstützten Betriebsarten") startet jede Modbus-Nachricht
+# den Timer neu; am GEN24 verlängern Lesezugriffe die Speichervorgaben aber nicht.
+# Die Integration schreibt aktive Vorgaben deshalb nach der halben Zeit erneut.
 DEFAULT_REVERT_SECONDS: Final = 300
 MIN_REVERT_SECONDS: Final = 60
 MAX_REVERT_SECONDS: Final = 28800

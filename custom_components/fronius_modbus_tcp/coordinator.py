@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import time
 from dataclasses import asdict
 from datetime import datetime, timedelta
 from typing import Any
@@ -161,6 +162,9 @@ class FroniusCoordinator(DataUpdateCoordinator[FroniusData]):
         self.revert_seconds = max(DEFAULT_REVERT_SECONDS, self.min_revert_seconds)
         # Leistung der Zwangsmodi in W; gesetzt/wiederhergestellt von der Number-Entität
         self.battery_forced_power: float | None = None
+        # Zeitpunkt (monotonic) des letzten Schreibens von Vorgaben; aktive
+        # Vorgaben werden nach der halben Rückfallzeit erneut geschrieben
+        self._controls_written = time.monotonic()
 
     @property
     def meter_failed(self) -> set[int]:
@@ -198,16 +202,52 @@ class FroniusCoordinator(DataUpdateCoordinator[FroniusData]):
             and self.inverter.has_storage
         )
 
-    async def async_apply_revert_time(self) -> None:
-        """Geänderte Rückfallzeit an alle gerade aktiven Vorgaben übertragen.
+    def mark_controls_written(self) -> None:
+        """Vorgaben wurden gerade geschrieben (Rückfall-Timer neu gestartet)."""
+        self._controls_written = time.monotonic()
 
-        Ohne das gälte der neue Wert erst beim nächsten Schreiben; eine laufende
+    @staticmethod
+    def _controls_active(values: dict[str, Any]) -> bool:
+        return bool(
+            values.get("power_limit_active") is True
+            or values.get("feed_in_enabled") is False
+            or values.get("battery_charge_limit_active")
+            or values.get("battery_discharge_limit_active")
+        )
+
+    async def _async_keep_controls_alive(self, values: dict[str, Any]) -> None:
+        """Aktive Vorgaben vor Ablauf der Rückfallzeit erneut schreiben.
+
+        Laut Handbuch startet jede Modbus-Nachricht den Rückfall-Timer neu; am
+        echten GEN24 endete eine Speichervorgabe trotz laufender Abfragen aber
+        genau nach der Rückfallzeit. Deshalb schreibt die Integration aktive
+        Vorgaben nach der halben Rückfallzeit erneut. Fällt Home Assistant aus,
+        enden sie weiterhin spätestens nach der Rückfallzeit.
+        """
+        if not (self.control_allowed or self.storage_control_allowed):
+            return
+        if not self._controls_active(values):
+            return
+        if time.monotonic() - self._controls_written < self.revert_seconds / 2:
+            return
+        try:
+            await self.async_apply_revert_time(values)
+        except FroniusModbusError as err:
+            _LOGGER.warning("Aktive Vorgaben konnten nicht erneuert werden: %s", err)
+        self.mark_controls_written()
+
+    async def async_apply_revert_time(self, values: dict[str, Any] | None = None) -> None:
+        """Rückfallzeit an alle gerade aktiven Vorgaben übertragen und sie erneuern.
+
+        Ohne das gälte ein neuer Wert erst beim nächsten Schreiben; eine laufende
         Vorgabe behielte bis dahin die alte Rückfallzeit. Grundlage ist der
         zuletzt gelesene Stand. Laut Handbuch ("Ändern der Rückkehrzeit bei
         aktiver Leistungsreduktion") wird die Zeit gesetzt und die Betriebsart
-        mit Ena = 1 erneut gestartet.
+        mit Ena = 1 erneut gestartet; beim Speicher werden Grenzen und
+        StorCtl_Mod neu geschrieben.
         """
-        values = self.data.values if self.data else {}
+        if values is None:
+            values = self.data.values if self.data else {}
         revert = self.revert_seconds
         if self.control_allowed:
             percent = values.get("power_limit")
@@ -223,8 +263,9 @@ class FroniusCoordinator(DataUpdateCoordinator[FroniusData]):
             values.get("battery_charge_limit_active")
             or values.get("battery_discharge_limit_active")
         ):
-            # ohne weitere Angaben schreibt set_storage_limits nur die Rückfallzeit
-            await self.client.set_storage_limits(self.inverter, revert_seconds=revert)
+            await self.client.set_storage_limits(
+                self.inverter, revert_seconds=revert, refresh=True
+            )
 
     @property
     def battery_max_power(self) -> float | None:
@@ -480,6 +521,7 @@ class FroniusCoordinator(DataUpdateCoordinator[FroniusData]):
                 self.scan_interval_seconds,
             )
         self._inverter_failures = 0
+        await self._async_keep_controls_alive(data.values)
 
         for unit, meter in self.meters.items():
             prefix = self.meter_key_prefix(meter)
