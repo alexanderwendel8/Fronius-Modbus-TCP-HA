@@ -2,6 +2,13 @@
 
 # Changelog
 
+## Unveröffentlicht
+
+### Dokumentation und Entwicklung
+
+- README: weitere Tests mit 0.2.6 am echten Symo GEN24 8.0 eingetragen – *Nur laden* und die
+  Entladegrenze in Watt (Netzladung mit 3 kW bis zum Ziel-Ladestand per Automation).
+
 ## 0.2.6
 
 Bequemere Speichersteuerung: fertige Speichermodi, Zwangsleistung und Grenzen in Watt. Dazu eine wichtige

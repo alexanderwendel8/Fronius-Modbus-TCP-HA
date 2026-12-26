@@ -88,7 +88,7 @@ the grid connection point, positive = grid import, negative = feed-in.
 | Device | Connection | Inverter firmware | Integration | Home Assistant | Result |
 |---|---|---|---|---|---|
 | **Symo 3.0-3-M** (real device) | Datamanager 2.0, Modbus TCP, unit ID 1 | 0.3.30.2 | 0.1.0 | 2026.11.2 (HA OS 18.4) | ✅ measurements, site values, state code, error classes, models 120/122/123 read-only · ✅ control: power limitation and feed-in off/on (2026-11-23) |
-| **Symo GEN24 8.0** (real device) with battery and Smart Meter TS 65A-3 | Modbus TCP, unit ID 1, meter 200 | 1.43.7-1 | 0.2.3 / 0.2.6b2 | 2026.12.3 (HA OS 18.4) | ✅ measurements, PV strings, battery (charge/discharge via model 160), ratings, isolation resistance, Smart Meter (model 213) · ✅ control: power limitation, feed-in off/on (restart approx. 1.5 min), battery: discharge limit and minimum reserve, fallback time set; grid charging not switched (2026-12-22) · ✅ battery mode *Hold*, *Forced charging* (from the grid, Solar.web shows "Forced Recharge"), *Forced discharging*; setting lasts longer than the fallback time (2026-12-26, test system) |
+| **Symo GEN24 8.0** (real device) with battery and Smart Meter TS 65A-3 | Modbus TCP, unit ID 1, meter 200 | 1.43.7-1 | 0.2.3 / 0.2.6 | 2026.12.3 (HA OS 18.4) | ✅ measurements, PV strings, battery (charge/discharge via model 160), ratings, isolation resistance, Smart Meter (model 213) · ✅ control: power limitation, feed-in off/on (restart approx. 1.5 min), battery: discharge limit and minimum reserve, fallback time set; grid charging not switched (2026-12-22) · ✅ battery mode *Hold*, *Forced charging* (from the grid, Solar.web shows "Forced Recharge"), *Forced discharging*; setting lasts longer than the fallback time (2026-12-26, test system) · ✅ *Charge only*, discharge limit in watts (−3000 W gives 3 kW grid charging up to the target state of charge, via automation; 2026-12-26, real system) |
 | GEN24 Plus with battery and Smart Meter | simulated (tests) | – | 0.2.6 | test environment | ✅ automated tests |
 | Symo Hybrid with battery (Datamanager) | simulated (tests) | – | 0.2.6 | test environment | ✅ automated tests |
 | GEN24 without battery, device with a single DC input | simulated (tests) | – | 0.2.6 | test environment | ✅ automated tests |
@@ -257,9 +257,10 @@ integration then does not write the fallback time and reports this once in the l
 On the Datamanager, the charge and discharge limit values show only the limits set via Modbus by default,
 not system-wide restrictions (Fronius register 217 `F_Storage_Restrictions_View_Mode`, 0 = "local").
 
-**Tested with a real battery** (Symo GEN24 8.0): discharge limit, minimum reserve and the battery modes
-*Hold*, *Forced charging*, *Forced discharging* and *Automatic*. The grid charging switch, *Charge only*,
-*Discharge only*, the limits in watts and the Symo Hybrid only against simulated devices so far.
+**Tested with a real battery** (Symo GEN24 8.0): discharge limit, minimum reserve, the battery modes
+*Hold*, *Charge only*, *Forced charging*, *Forced discharging* and *Automatic*, and the discharge limit in
+watts. Toggling grid charging, *Discharge only*, the charge limit in watts and the Symo Hybrid only against
+simulated devices so far.
 
 **Polling interval:** In the same dialog (**Configure**) you can set how often the device is polled:
 5–60 s, default 10 s. Datamanager devices respond slowly; a longer interval reduces their load.
