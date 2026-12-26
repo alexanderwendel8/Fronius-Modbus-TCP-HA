@@ -271,8 +271,10 @@ des Zählers zeigt dann den schnell gelesenen Wert, alle anderen Werte kommen wi
 Abfrageintervall. Gedacht für GEN24/Tauro/Verto; Datamanager-Geräte antworten langsam. Solange das Gerät
 oder der Zähler in der normalen Abfrage nicht antwortet, setzt das schnelle Lesen aus.
 
-**Rückfallzeit:** Jede Vorgabe wird mit einer Rückfallzeit geschrieben. Da jede Modbus-Abfrage den Timer
-im Wechselrichter neu startet, bleibt eine Vorgabe aktiv, solange Home Assistant läuft. Fällt Home Assistant
+**Rückfallzeit:** Jede Vorgabe wird mit einer Rückfallzeit geschrieben. Solange Home Assistant läuft,
+schreibt die Integration aktive Vorgaben nach der halben Rückfallzeit erneut; so bleiben sie aktiv. Laut
+Handbuch würde schon jede Modbus-Abfrage den Timer neu starten, am echten GEN24 endete eine
+Speichervorgabe trotz laufender Abfragen aber nach der Rückfallzeit. Fällt Home Assistant
 aus, kehrt der Wechselrichter nach dieser Zeit von selbst in den Normalbetrieb zurück – eine Drosselung
 oder ein Standby kann also nicht „hängen bleiben“. Wird die Rückfallzeit geändert, überträgt die
 Integration den neuen Wert sofort an alle gerade aktiven Vorgaben (Leistungsbegrenzung, Standby,

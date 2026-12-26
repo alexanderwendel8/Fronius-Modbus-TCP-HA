@@ -15,6 +15,12 @@
 - Charge and discharge limits also in watts: **Battery charge limit (power)** and
   **Battery discharge limit (power)**, converted via the storage rating `WChaMax`.
 
+### Fixed
+
+- The battery charge and discharge limits ended on the GEN24 after the fallback time (default 5 minutes)
+  although Home Assistant was running: read requests do not extend the timer there, unlike described in
+  the manual. Active settings are now rewritten after half the fallback time.
+
 ### Documentation and development
 
 - README: battery mode, status changes in Solar.web and how the minimum reserve wakes a battery from

@@ -270,8 +270,10 @@ battery control that follows feed-in and draw. The meter's *Power* entity then s
 other values still arrive at the polling interval. Intended for GEN24/Tauro/Verto; Datamanager devices
 respond slowly. While the device or the meter does not respond in the normal poll, fast reading pauses.
 
-**Fallback time:** Every setting is written with a fallback time. Since every Modbus request restarts the
-timer in the inverter, a setting stays active as long as Home Assistant is running. If Home Assistant
+**Fallback time:** Every setting is written with a fallback time. While Home Assistant is running, the
+integration rewrites active settings after half the fallback time; this keeps them active. According to
+the manual every Modbus request would already restart the timer, but on a real GEN24 a battery setting
+ended after the fallback time despite ongoing polling. If Home Assistant
 fails, the inverter returns to normal operation by itself after this time – a power reduction or standby
 therefore cannot "get stuck". When the fallback time is changed, the integration immediately transfers
 the new value to all currently active settings (power limit, standby, battery charge/discharge limit).

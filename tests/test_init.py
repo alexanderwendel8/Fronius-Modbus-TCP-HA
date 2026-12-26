@@ -962,6 +962,60 @@ async def test_battery_mode_select(hass: HomeAssistant, gen24) -> None:
     await hass.async_block_till_done()
 
 
+async def test_active_controls_are_renewed(hass: HomeAssistant, gen24) -> None:
+    """Aktive Vorgaben werden nach der halben Rückfallzeit erneut geschrieben.
+
+    Am echten GEN24 verlängern Lesezugriffe die Rückfallzeit des Speichers nicht.
+    """
+    from unittest.mock import patch
+
+    from custom_components.fronius_modbus_tcp.api import FroniusModbusClient
+
+    entry = await _setup(hass, gen24.port, **{CONF_METER_UNIT_ID: 0})
+    await _enable_control(hass, entry)
+    coordinator = entry.runtime_data
+    mode = er.async_get(hass).async_get_entity_id(
+        "select", DOMAIN, "33333333_battery_mode"
+    )
+    await hass.services.async_call(
+        "select", "select_option", {"entity_id": mode, "option": "hold"}, blocking=True
+    )
+    await hass.async_block_till_done()
+
+    original = FroniusModbusClient.set_storage_limits
+    calls: list[dict] = []
+
+    async def spy(self, info, **kwargs):
+        calls.append(kwargs)
+        return await original(self, info, **kwargs)
+
+    with patch.object(FroniusModbusClient, "set_storage_limits", spy):
+        # gerade geschrieben → noch nicht erneuern
+        await coordinator.async_refresh()
+        assert not calls
+        # halbe Rückfallzeit vorbei → Grenzen und StorCtl_Mod neu schreiben
+        coordinator._controls_written -= coordinator.revert_seconds / 2
+        await coordinator.async_refresh()
+        assert calls == [{"revert_seconds": coordinator.revert_seconds, "refresh": True}]
+        assert hass.states.get(mode).state == "hold"
+        # danach erst wieder nach der halben Rückfallzeit
+        await coordinator.async_refresh()
+        assert len(calls) == 1
+
+        # ohne aktive Vorgabe wird nichts geschrieben
+        await hass.services.async_call(
+            "select", "select_option", {"entity_id": mode, "option": "auto"}, blocking=True
+        )
+        await hass.async_block_till_done()
+        calls.clear()
+        coordinator._controls_written -= coordinator.revert_seconds
+        await coordinator.async_refresh()
+        assert not calls
+
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
+
+
 async def test_scan_interval_option(hass: HomeAssistant, gen24) -> None:
     """Abfrageintervall einstellbar; die Rückfallzeit überdauert mindestens drei Abfragen."""
     from datetime import timedelta

@@ -251,6 +251,7 @@ async def async_write(
             translation_key="write_failed",
             translation_placeholders={"error": str(err)},
         ) from err
+    coordinator.mark_controls_written()
     if result:
         written = {**(written or {}), **result}
     if written and coordinator.data is not None:

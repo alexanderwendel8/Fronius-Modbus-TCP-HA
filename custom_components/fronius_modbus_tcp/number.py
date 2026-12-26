@@ -296,8 +296,8 @@ class FroniusRevertTimeNumber(FroniusEntity, RestoreNumber):
     """Rückfallzeit für Vorgaben (RvrtTms). Wird lokal gespeichert und bei einer
     Änderung an gerade aktive Vorgaben übertragen.
 
-    Solange die Integration das Gerät abfragt, startet jede Abfrage den Timer
-    neu; fällt Home Assistant aus, endet die Vorgabe nach dieser Zeit.
+    Solange die Integration läuft, schreibt sie aktive Vorgaben nach der halben
+    Rückfallzeit erneut; fällt Home Assistant aus, endet die Vorgabe nach dieser Zeit.
     """
 
     def __init__(
