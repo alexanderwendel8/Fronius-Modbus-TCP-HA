@@ -2,7 +2,13 @@
 
 # Changelog
 
-## Unveröffentlicht
+## 0.2.6
+
+Bequemere Speichersteuerung: fertige Speichermodi, Zwangsleistung und Grenzen in Watt. Dazu eine wichtige
+Korrektur: Speichervorgaben endeten am GEN24 nach der Rückfallzeit, jetzt hält die Integration sie aktiv.
+Geprüft über die Vorabversionen 0.2.6b1–b2 am echten Symo GEN24 8.0 (Testsystem): *Halten*,
+*Zwangsladen*, *Zwangsentladen* und *Automatisch* wirken, eine Vorgabe hält länger als die Rückfallzeit.
+*Nur laden*, *Nur entladen* und die Grenzen in Watt sind nur mit automatisierten Tests geprüft.
 
 ### Neu
 

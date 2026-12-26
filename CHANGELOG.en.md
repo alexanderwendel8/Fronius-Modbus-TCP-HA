@@ -2,7 +2,13 @@
 
 # Changelog
 
-## Unreleased
+## 0.2.6
+
+More convenient battery control: ready-made battery modes, forced power and limits in watts. Plus an
+important fix: battery settings ended on the GEN24 after the fallback time; the integration now keeps
+them active. Checked via the prereleases 0.2.6b1–b2 on a real Symo GEN24 8.0 (test system): *Hold*,
+*Forced charging*, *Forced discharging* and *Automatic* work, and a setting lasts longer than the fallback
+time. *Charge only*, *Discharge only* and the limits in watts are checked by automated tests only.
 
 ### New
 
