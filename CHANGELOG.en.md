@@ -2,6 +2,13 @@
 
 # Changelog
 
+## Unreleased
+
+### Documentation and development
+
+- README: further tests with 0.2.6 on a real Symo GEN24 8.0 added – *Charge only* and the discharge
+  limit in watts (grid charging at 3 kW up to the target state of charge via automation).
+
 ## 0.2.6
 
 More convenient battery control: ready-made battery modes, forced power and limits in watts. Plus an
