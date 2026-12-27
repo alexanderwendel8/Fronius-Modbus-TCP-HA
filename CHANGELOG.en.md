@@ -8,6 +8,7 @@
 
 - README: further tests with 0.2.6 on a real Symo GEN24 8.0 added – *Charge only* and the discharge
   limit in watts (grid charging at 3 kW up to the target state of charge via automation).
+- Release workflows: GitHub Action `softprops/action-gh-release` updated to v3.1.1 (bug fixes).
 
 ## 0.2.6
 

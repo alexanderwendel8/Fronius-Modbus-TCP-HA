@@ -8,6 +8,7 @@
 
 - README: weitere Tests mit 0.2.6 am echten Symo GEN24 8.0 eingetragen – *Nur laden* und die
   Entladegrenze in Watt (Netzladung mit 3 kW bis zum Ziel-Ladestand per Automation).
+- Release-Workflows: GitHub Action `softprops/action-gh-release` auf v3.1.1 (Fehlerkorrekturen).
 
 ## 0.2.6
 
