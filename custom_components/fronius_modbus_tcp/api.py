@@ -159,13 +159,26 @@ class FroniusModbusClient:
         self._closed = self._closed or final
         self._client.close()
 
+    def _drop_connection(self, err: ModbusException) -> BaseException:
+        """Nach ausbleibender Antwort die Verbindung trennen.
+
+        Antwortet das Gerät verspätet doch noch, landete die Antwort sonst bei der
+        nächsten Anfrage auf derselben Verbindung: pymodbus verwirft sie dann mit
+        "request ask for transaction_id=… but got id=…" samt Datenpaket als ERROR.
+        Die nächste Anfrage baut die Verbindung neu auf (wie nach einem Neustart).
+        """
+        mapped = _as_connection_error(err)
+        if not isinstance(mapped, asyncio.CancelledError):
+            self._client.close()
+        return mapped
+
     async def _read_raw(self, unit: int, address: int, count: int) -> list[int]:
         try:
             result = await self._client.read_holding_registers(
                 address, count=count, device_id=unit
             )
         except ModbusException as err:
-            raise _as_connection_error(err) from err
+            raise self._drop_connection(err) from err
         if result.isError():
             raise FroniusModbusError(
                 f"Modbus-Fehler (Unit {unit}) beim Lesen von {address} (+{count}): {result}",
@@ -179,7 +192,7 @@ class FroniusModbusClient:
                 address, values=values, device_id=unit
             )
         except ModbusException as err:
-            raise _as_connection_error(err) from err
+            raise self._drop_connection(err) from err
         if result.isError():
             raise FroniusModbusError(
                 f"Modbus-Fehler (Unit {unit}) beim Schreiben von {address} "

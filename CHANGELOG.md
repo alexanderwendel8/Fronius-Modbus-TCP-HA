@@ -4,6 +4,16 @@
 
 ## Unveröffentlicht
 
+### Behoben
+
+- Bleibt eine Antwort aus, wird die Verbindung getrennt und bei der nächsten Abfrage neu aufgebaut.
+  Bisher landete eine verspätete Antwort bei der nächsten Anfrage; pymodbus verwarf sie mit „request ask
+  for transaction_id=… but got id=…“ samt Datenpaket als ERROR im Log (am GEN24 beobachtet).
+- GEN24, Tauro und Verto: Antwortet der Wechselrichter nicht, lautet der Hinweis im Log „Netzwerk oder
+  Neustart des Wechselrichters?“ statt „bei Datamanager-Geräten nachts üblich“, und nach drei
+  Fehlversuchen wird jede Minute statt alle 5 Minuten nachgesehen. Ein kurzer Ausfall dauerte so bisher
+  bis zu 6 Minuten. Datamanager-Geräte bleiben bei 5 Minuten.
+
 ### Dokumentation und Entwicklung
 
 - README: weitere Tests mit 0.2.6 am echten Symo GEN24 8.0 eingetragen – *Nur laden* und die

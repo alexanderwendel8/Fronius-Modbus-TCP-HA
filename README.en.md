@@ -23,7 +23,7 @@ Optionally, power limitation and feed-in can be controlled from Home Assistant.
   returns to normal operation by itself; a throttling, a standby or a discharge limit cannot get stuck.
 - **Quiet during the nightly shutdown:** If the device does not respond, this is logged once as info and
   so is its return, as the Home Assistant rule [log-when-unavailable](https://developers.home-assistant.io/docs/core/integration-quality-scale/rules/log-when-unavailable/) requires. Until it returns,
-  it is polled only every 5 minutes.
+  it is polled less often (Datamanager devices every 5 minutes, GEN24/Tauro/Verto every minute).
 - **Start without the device:** If the inverter cannot be reached when Home Assistant starts, the entry
   starts with the most recently detected device structure.
 - **Grid power every second (optional):** e.g. for a battery control that follows feed-in and draw.
@@ -306,11 +306,14 @@ and detects the structure afresh. Only for the very first setup does the device 
 If the inverter stops responding during operation (every evening for Datamanager devices), the log shows
 "Wechselrichter antwortet nicht (bei Datamanager-Geräten nachts üblich)" ("inverter not responding, usual
 at night for Datamanager devices") once as info, and so does its return – as Home Assistant's rule
-[log-when-unavailable](https://developers.home-assistant.io/docs/core/integration-quality-scale/rules/log-when-unavailable/) requires. If the device instead answers with an error, it stays an ERROR.
-After three failed attempts the integration polls only every
-5 minutes until it responds again; then the configured scan interval applies again. This saves pymodbus
-error messages in the log and load on the Datamanager. In the morning it can therefore take up to
-5 minutes until values arrive again.
+[log-when-unavailable](https://developers.home-assistant.io/docs/core/integration-quality-scale/rules/log-when-unavailable/) requires. For GEN24, Tauro and Verto, which keep running at night, the
+hint reads "Netzwerk oder Neustart des Wechselrichters?" ("network or inverter restart?"). If the device
+instead answers with an error, it stays an ERROR. After three failed attempts the integration polls less
+often until it responds again: Datamanager devices every 5 minutes (in the morning it can therefore take up
+to 5 minutes until values arrive again), GEN24/Tauro/Verto every minute. Then the configured scan interval
+applies again. This saves pymodbus error messages in the log and load on the Datamanager. If a response
+does not arrive, the integration drops the connection and reconnects with the next poll, so a late
+response does not end up with the next request.
 
 ## Diagnostics and bug reports
 

@@ -41,6 +41,9 @@ REVERT_INTERVAL_FACTOR: Final = 3
 # Fehlermeldungen von pymodbus im Log und Last auf dem Datamanager.
 OFFLINE_FAILURE_THRESHOLD: Final = 3
 OFFLINE_SCAN_INTERVAL: Final = timedelta(minutes=5)
+# GEN24/Tauro/Verto schalten nachts nicht ab: Ein Ausfall ist meist kurz (Netzwerk,
+# Neustart), daher früher wieder nachsehen als bei Datamanager-Geräten
+OFFLINE_SCAN_INTERVAL_ALWAYS_ON: Final = timedelta(minutes=1)
 
 # Fronius: GEN24 ≥ 1 s, Datamanager ≥ 10 s (Antwort läuft über Solar Net)
 DEFAULT_TIMEOUT: Final = 10

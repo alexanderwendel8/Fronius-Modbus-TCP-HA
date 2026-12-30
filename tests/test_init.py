@@ -1440,20 +1440,35 @@ async def test_disabling_control_removes_control_entities(
     await hass.async_block_till_done()
 
 
+@pytest.mark.parametrize("datamanager", [False, True], ids=["gen24", "datamanager"])
 async def test_slower_polling_while_inverter_offline(
-    hass: HomeAssistant, socket_enabled, caplog
+    hass: HomeAssistant, socket_enabled, caplog, datamanager: bool
 ) -> None:
-    """Wechselrichter antwortet nicht mehr (Nachtabschaltung): seltener abfragen."""
+    """Wechselrichter antwortet nicht mehr: seltener abfragen.
+
+    Datamanager-Geräte schalten nachts ab (alle 5 Minuten nachsehen), GEN24 laufen
+    durch – ein Ausfall ist meist kurz, daher jede Minute.
+    """
     import logging
     from datetime import timedelta
 
     from custom_components.fronius_modbus_tcp.const import (
         OFFLINE_FAILURE_THRESHOLD,
         OFFLINE_SCAN_INTERVAL,
+        OFFLINE_SCAN_INTERVAL_ALWAYS_ON,
     )
 
     caplog.set_level(logging.INFO, logger="custom_components.fronius_modbus_tcp")
-    devices = {1: sim.gen24_plus_float(), 200: sim.meter_213()}
+    if datamanager:
+        devices = {1: (sim.datamanager_hybrid_int(), sim.fronius_registers())}
+        offline = OFFLINE_SCAN_INTERVAL
+        hint = "bei Datamanager-Geräten nachts üblich"
+        switched = "Abfrage nur noch alle 5 Minuten"
+    else:
+        devices = {1: sim.gen24_plus_float(), 200: sim.meter_213()}
+        offline = OFFLINE_SCAN_INTERVAL_ALWAYS_ON
+        hint = "Netzwerk oder Neustart des Wechselrichters?"
+        switched = "Abfrage nur noch jede Minute"
     server = sim.FroniusSimulator(devices)
     await server.start()
     port = server.port
@@ -1466,17 +1481,17 @@ async def test_slower_polling_while_inverter_offline(
     for attempt in range(1, OFFLINE_FAILURE_THRESHOLD + 1):
         await coordinator.async_refresh()
         assert not coordinator.last_update_success
-        expected = OFFLINE_SCAN_INTERVAL if attempt == OFFLINE_FAILURE_THRESHOLD else normal
+        expected = offline if attempt == OFFLINE_FAILURE_THRESHOLD else normal
         assert coordinator.update_interval == expected
-    assert "bei Datamanager-Geräten nachts üblich" in caplog.text
+    assert hint in caplog.text
     # Gerät antwortet nur nicht: Home Assistants "Error fetching" kommt als INFO
     fetching = [r for r in caplog.records if "Error fetching" in r.getMessage()]
     assert fetching and all(r.levelname == "INFO" for r in fetching)
-    assert "Abfrage nur noch alle 5 Minuten" in caplog.text
+    assert switched in caplog.text
     # Weitere Fehlversuche ändern nichts mehr
     await coordinator.async_refresh()
-    assert coordinator.update_interval == OFFLINE_SCAN_INTERVAL
-    assert caplog.text.count("Abfrage nur noch alle") == 1
+    assert coordinator.update_interval == offline
+    assert caplog.text.count("Abfrage nur noch") == 1
 
     server = sim.FroniusSimulator(devices)
     server.port = port
