@@ -42,6 +42,7 @@ from .const import (
     MIN_REVERT_SECONDS,
     OFFLINE_FAILURE_THRESHOLD,
     OFFLINE_SCAN_INTERVAL,
+    OFFLINE_SCAN_INTERVAL_ALWAYS_ON,
     REVERT_INTERVAL_FACTOR,
 )
 
@@ -499,19 +500,32 @@ class FroniusCoordinator(DataUpdateCoordinator[FroniusData]):
             data.values.update(await self.client.read_inverter_data(self.inverter))
         except FroniusModbusError as err:
             self._inverter_failures += 1
+            datamanager = self.inverter.has_site_registers
             if self._inverter_failures == OFFLINE_FAILURE_THRESHOLD:
                 # Home Assistant meldet nur den ersten Fehler; die Umstellung
                 # auf seltenere Abfragen genügt als Info
-                self.update_interval = OFFLINE_SCAN_INTERVAL
+                interval = (
+                    OFFLINE_SCAN_INTERVAL
+                    if datamanager
+                    else OFFLINE_SCAN_INTERVAL_ALWAYS_ON
+                )
+                self.update_interval = interval
+                minutes = int(interval.total_seconds() // 60)
                 _LOGGER.info(
-                    "Wechselrichter antwortet weiterhin nicht; Abfrage nur noch alle "
-                    "%s Minuten, bis er wieder antwortet",
-                    int(OFFLINE_SCAN_INTERVAL.total_seconds() // 60),
+                    "Wechselrichter antwortet weiterhin nicht; Abfrage nur noch %s, "
+                    "bis er wieder antwortet",
+                    "jede Minute" if minutes == 1 else f"alle {minutes} Minuten",
                 )
             if _is_unreachable(err):
+                # Datamanager-Geräte schalten jeden Abend ab; GEN24/Tauro/Verto
+                # laufen durch, dort deutet es auf Netzwerk oder Neustart hin
+                hint = (
+                    "bei Datamanager-Geräten nachts üblich"
+                    if datamanager
+                    else "Netzwerk oder Neustart des Wechselrichters?"
+                )
                 raise DeviceUnreachable(
-                    "Wechselrichter antwortet nicht (bei Datamanager-Geräten nachts "
-                    f"üblich): {err}"
+                    f"Wechselrichter antwortet nicht ({hint}): {err}"
                 ) from err
             raise UpdateFailed(f"Fehler beim Lesen des Wechselrichters: {err}") from err
         if self._inverter_failures >= OFFLINE_FAILURE_THRESHOLD:

@@ -24,7 +24,7 @@ Optional lassen sich Leistungsbegrenzung und Einspeisung aus Home Assistant steu
   Entladegrenze bleibt nicht hängen.
 - **Ruhig bei Nachtabschaltung:** Antwortet das Gerät nicht, steht das einmal als Info im Log und die
   Rückkehr ebenso, wie es die Home-Assistant-Regel [log-when-unavailable](https://developers.home-assistant.io/docs/core/integration-quality-scale/rules/log-when-unavailable/) verlangt. Bis zur Rückkehr
-  wird nur alle 5 Minuten abgefragt.
+  wird seltener abgefragt (Datamanager-Geräte alle 5 Minuten, GEN24/Tauro/Verto jede Minute).
 - **Start ohne Gerät:** Ist der Wechselrichter beim Start von Home Assistant nicht erreichbar, startet der
   Eintrag mit der zuletzt erkannten Gerätestruktur.
 - **Netzleistung im Sekundentakt (optional):** z. B. für eine Batteriesteuerung, die Einspeisung und Bezug
@@ -307,11 +307,14 @@ und erkennt die Struktur frisch. Nur bei der allerersten Einrichtung muss das Ge
 
 Hört der Wechselrichter im Betrieb auf zu antworten (bei Datamanager-Geräten jeden Abend), steht einmal
 „Wechselrichter antwortet nicht (bei Datamanager-Geräten nachts üblich)“ als Info im Log, die Rückkehr
-ebenso – wie es die Regel [log-when-unavailable](https://developers.home-assistant.io/docs/core/integration-quality-scale/rules/log-when-unavailable/) von Home Assistant verlangt. Antwortet das Gerät
-dagegen mit einem Fehler, bleibt es ein ERROR. Nach drei Fehlversuchen
-fragt die Integration nur noch alle 5 Minuten ab, bis er wieder antwortet; danach gilt wieder das
+ebenso – wie es die Regel [log-when-unavailable](https://developers.home-assistant.io/docs/core/integration-quality-scale/rules/log-when-unavailable/) von Home Assistant verlangt. Bei GEN24, Tauro und
+Verto, die nachts weiterlaufen, lautet der Hinweis „Netzwerk oder Neustart des Wechselrichters?“. Antwortet
+das Gerät dagegen mit einem Fehler, bleibt es ein ERROR. Nach drei Fehlversuchen fragt die Integration
+seltener ab, bis er wieder antwortet: Datamanager-Geräte alle 5 Minuten (morgens kann es daher bis zu
+5 Minuten dauern, bis wieder Werte kommen), GEN24/Tauro/Verto jede Minute. Danach gilt wieder das
 eingestellte Abfrageintervall. Das spart Fehlermeldungen von pymodbus im Log und Last auf dem Datamanager.
-Morgens kann es daher bis zu 5 Minuten dauern, bis wieder Werte kommen.
+Bleibt eine Antwort aus, trennt die Integration die Verbindung und baut sie bei der nächsten Abfrage neu
+auf; eine verspätete Antwort landet so nicht bei der nächsten Anfrage.
 
 ## Diagnose und Fehlermeldungen
 

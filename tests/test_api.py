@@ -696,3 +696,48 @@ def test_storage_mode_detection_edge_cases() -> None:
     assert sunspec.watts_to_percent(2500, 10000) == 25.0
     with pytest.raises(ValueError):
         sunspec.watts_to_percent(100, 0)
+
+
+async def test_connection_dropped_after_timeout(gen24) -> None:
+    """Keine Antwort: Verbindung trennen, damit eine verspätete Antwort nicht bei
+    der nächsten Anfrage landet; die nächste Abfrage verbindet neu."""
+    import asyncio
+    from unittest.mock import patch
+
+    from pymodbus.exceptions import ModbusIOException
+
+    from custom_components.fronius_modbus_tcp.api import FroniusConnectionError
+
+    client = FroniusModbusClient("127.0.0.1", gen24.port)
+    try:
+        assert await client.read(1, 40000, 2)
+        assert client._client.connected
+
+        async def no_response(*args, **kwargs):
+            raise ModbusIOException("No response received after 1 retries")
+
+        with (
+            patch.object(client._client, "read_holding_registers", no_response),
+            pytest.raises(FroniusConnectionError),
+        ):
+            await client.read(1, 40000, 2)
+        assert not client._client.connected
+
+        # Nächste Abfrage baut die Verbindung neu auf
+        assert sim.s("SunS", 2) == await client.read(1, 40000, 2)
+        assert client._client.connected
+
+        # Abbruch (Entladen) ist kein Verbindungsfehler: Verbindung bleibt
+        async def cancelled(*args, **kwargs):
+            err = ModbusIOException("Request cancelled outside pymodbus")
+            err.__cause__ = asyncio.CancelledError()
+            raise err
+
+        with (
+            patch.object(client._client, "read_holding_registers", cancelled),
+            pytest.raises(asyncio.CancelledError),
+        ):
+            await client.read(1, 40000, 2)
+        assert client._client.connected
+    finally:
+        await client.close()

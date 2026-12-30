@@ -4,6 +4,16 @@
 
 ## Unreleased
 
+### Fixed
+
+- If a response does not arrive, the connection is dropped and re-established with the next poll.
+  Previously a late response ended up with the next request; pymodbus discarded it with "request ask
+  for transaction_id=… but got id=…" plus the data packet as an ERROR in the log (seen on the GEN24).
+- GEN24, Tauro and Verto: if the inverter does not respond, the log hint reads "Netzwerk oder Neustart
+  des Wechselrichters?" ("network or inverter restart?") instead of "usual at night for Datamanager
+  devices", and after three failed attempts it is checked every minute instead of every 5 minutes. A short
+  outage previously lasted up to 6 minutes. Datamanager devices stay at 5 minutes.
+
 ### Documentation and development
 
 - README: further tests with 0.2.6 on a real Symo GEN24 8.0 added – *Charge only* and the discharge
