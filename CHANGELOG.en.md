@@ -4,6 +4,13 @@
 
 ## Unreleased
 
+## 0.2.7
+
+Back faster after a short connection outage, without ERROR packets in the log. Checked with the
+prerelease 0.2.7b1 on a real Symo GEN24 8.0 (test system): during a nightly network outage on
+2027-01-01 the values were back after 85 seconds (with 0.2.6 on the other system only after 6 minutes),
+the new hint appeared in the log, and the "transaction_id … but got id" messages did not occur.
+
 ### Fixed
 
 - If a response does not arrive, the connection is dropped and re-established with the next poll.

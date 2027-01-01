@@ -4,6 +4,13 @@
 
 ## Unveröffentlicht
 
+## 0.2.7
+
+Schneller wieder da nach einem kurzen Verbindungsausfall, ohne ERROR-Pakete im Log. Geprüft mit der
+Vorabversion 0.2.7b1 am echten Symo GEN24 8.0 (Testsystem): Bei einem nächtlichen Netzwerkausfall am
+01.01.2027 waren die Werte nach 85 Sekunden wieder da (mit 0.2.6 auf dem anderen System erst nach
+6 Minuten), der neue Hinweis stand im Log, und die Meldungen „transaction_id … but got id“ blieben aus.
+
 ### Behoben
 
 - Bleibt eine Antwort aus, wird die Verbindung getrennt und bei der nächsten Abfrage neu aufgebaut.
